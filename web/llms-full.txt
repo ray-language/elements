@@ -1,6 +1,6 @@
 # ray-elements
 
-> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.32.0.
+> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.33.0.
 
 ray-elements is a design system of standard web components (custom elements
 with Shadow DOM, no dependencies): `<ray-button>`, `<ray-input>`,
@@ -170,7 +170,11 @@ green a check, red an error, yellow a warning, others info).
   drawers), `--ray-sidebar` (the app's frame: `ray-sidebar`, and your own
   header or status bar), `--ray-subtle` (the same quiet step for any
   surface: a card's head, a band, a panel's footer, a doc tab bar),
-  `--ray-muted` (filled inputs, tiles, chips). `ray-dialog`,
+  `--ray-inset` (a panel set into a card or dialog: darker than the card
+  in dark, so it reads as nested), `--ray-field` (a filled field: a search box, a filled input, a segmented
+  control's track; a veil, one step above whatever it sits on),
+  `--ray-muted` (small fills that must stand out: tracks, chips, kbd,
+  disabled marks). `ray-dialog`,
   `ray-drawer` and `ray-card` set `--ray-surface` to their color for what
   must paint over it (a `ray-table`'s sticky header); set it on your own
   panels too.
@@ -4078,7 +4082,7 @@ Methods and properties:
 
 ### Separator
 
-A horizontal or vertical rule, optionally labeled (Mantine's Divider).
+A horizontal or vertical rule, optionally with a label, an icon or any content in the middle (Mantine's Divider).
 
 Import: `import "@raylang/elements/separator";` · Category: Layout
 
@@ -4088,14 +4092,20 @@ Properties:
 
 - `orientation`: `horizontal` | `vertical`, default `horizontal`, reflects. Direction of the rule.
 - `label`: string, reflects. Text in the middle of a horizontal rule.
+- `icon`: string, reflects. An icon of the registry in the middle of a horizontal rule, alone or before the label ("star", "calendar").
 - `labelPosition` (attribute `label-position`): `start` | `center` | `end` | `left` | `right`, default `center`, reflects. Where the label sits: start/end follow the writing direction; left/right are sides of the screen.
 - `size`: `xs` | `sm` | `md` | `lg` | `xl`, default `xs`, reflects. Thickness (1–5px).
 - `variant`: `solid` | `dashed` | `dotted`, default `solid`, reflects. Line style.
 
+Slots:
+
+- (default): Any content in the middle of a horizontal rule (a ray-icon, an avatar, a "Show more" button), between the icon and the label.
+
 Parts (`::part()`):
 
+- `icon`: The icon.
 - `line`: The rule without label.
-- `label`: The labeled rule.
+- `label`: The rule with a label, an icon or content in the middle.
 
 ### Split
 
@@ -4260,6 +4270,8 @@ semantic:
 - `--ray-default`: #ffffff / color-mix(in srgb, #ffffff 3%, transparent)
 - `--ray-default-hover`: #f1f3f5 / color-mix(in srgb, #ffffff 7%, transparent)
 - `--ray-raised`: #ffffff / #424242
+- `--ray-inset`: color-mix(in srgb, #f8f9fa 70%, #ffffff) / color-mix(in srgb, #1f1f1f 40%, #141414)
+- `--ray-field`: color-mix(in srgb, #000000 4%, transparent) / color-mix(in srgb, #ffffff 5%, transparent)
 - `--ray-muted`: #f8f9fa / #2e2e2e
 - `--ray-subtle`: color-mix(in srgb, #f8f9fa 70%, #ffffff) / color-mix(in srgb, #2e2e2e 30%, #141414)
 - `--ray-sidebar`: color-mix(in srgb, #f8f9fa 70%, #ffffff) / color-mix(in srgb, #2e2e2e 30%, #141414)
