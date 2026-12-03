@@ -12455,7 +12455,7 @@
               "type": {
                 "text": "\"pill\" | \"line\" | \"bubble\" | \"none\""
               },
-              "description": "How the current destination is marked besides its color. pill: behind its icon (Material); line: under it; bubble: a capsule behind its icon and label that slides to the next one, with the items packed tighter (the iOS 26 tab bar; pair it with variant=\"floating\" and glass). Tint the bubble with --ray-bottom-nav-bubble.",
+              "description": "How the current destination is marked besides its color. pill: behind its icon (Material); line: under it; bubble: a capsule behind its icon and label that slides to the next one, with the items packed tighter (pair it with variant=\"floating\" and glass). Tint the bubble with --ray-bottom-nav-bubble.",
               "fieldName": "indicator",
               "default": "pill"
             },
@@ -12505,7 +12505,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "The iOS Liquid Glass: translucent, blurred and saturated (backdrop-filter), with a light top edge and a sheen; what scrolls under the bar shows through as soft shapes. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid.",
+              "description": "Translucent, blurred and saturated (backdrop-filter): what scrolls under the bar shows through as soft shapes. A plain material, not an imitation of a system's; for the system's own bar in a raylang app on a phone, use native. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid.",
               "fieldName": "glass"
             },
             {
@@ -12515,6 +12515,14 @@
               },
               "description": "Pinned to the bottom of the window (outside a shell).",
               "fieldName": "fixed"
+            },
+            {
+              "name": "native",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "In a raylang app on a phone (core/raylang.js; a shell of raylang 1.27.120+, and on Android [android] material = true), the system's tab bar shows instead of this one: up to 5 items, their labels, badges (a dot as •), disabled state and icons (native-icon first, else the item's icon drawn as an image). A tap there clicks the item, so value, change, links and actions work as here. Where the system has no bar (a desktop, a browser, an older shell) this one shows. hidden removes the system's bar too.",
+              "fieldName": "native"
             },
             {
               "name": "scroll-target",
@@ -12564,7 +12572,7 @@
               "type": {
                 "text": "\"pill\" | \"line\" | \"bubble\" | \"none\""
               },
-              "description": "How the current destination is marked besides its color. pill: behind its icon (Material); line: under it; bubble: a capsule behind its icon and label that slides to the next one, with the items packed tighter (the iOS 26 tab bar; pair it with variant=\"floating\" and glass). Tint the bubble with --ray-bottom-nav-bubble.",
+              "description": "How the current destination is marked besides its color. pill: behind its icon (Material); line: under it; bubble: a capsule behind its icon and label that slides to the next one, with the items packed tighter (pair it with variant=\"floating\" and glass). Tint the bubble with --ray-bottom-nav-bubble.",
               "attribute": "indicator",
               "reflects": true,
               "default": "pill"
@@ -12626,7 +12634,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "The iOS Liquid Glass: translucent, blurred and saturated (backdrop-filter), with a light top edge and a sheen; what scrolls under the bar shows through as soft shapes. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid.",
+              "description": "Translucent, blurred and saturated (backdrop-filter): what scrolls under the bar shows through as soft shapes. A plain material, not an imitation of a system's; for the system's own bar in a raylang app on a phone, use native. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid.",
               "attribute": "glass",
               "reflects": true
             },
@@ -12638,6 +12646,16 @@
               },
               "description": "Pinned to the bottom of the window (outside a shell).",
               "attribute": "fixed",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "native",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "In a raylang app on a phone (core/raylang.js; a shell of raylang 1.27.120+, and on Android [android] material = true), the system's tab bar shows instead of this one: up to 5 items, their labels, badges (a dot as •), disabled state and icons (native-icon first, else the item's icon drawn as an image). A tap there clicks the item, so value, change, links and actions work as here. Where the system has no bar (a desktop, a browser, an older shell) this one shows. hidden removes the system's bar too.",
+              "attribute": "native",
               "reflects": true
             },
             {
@@ -12770,6 +12788,14 @@
               },
               "description": "A raised round button (\"New\"): it fires ray-select on the bar, it is not a destination.",
               "fieldName": "action"
+            },
+            {
+              "name": "native-icon",
+              "type": {
+                "text": "string"
+              },
+              "description": "With the bar's native: the icon of the system's tab bar, as raylang reads it: \"sf:house.fill\" (an SF Symbol, Apple's systems), \"ray://app/icons/home.png\" (an image the app mounted), a file path, or several joined by | (the first the system reads wins). The item's icon, drawn as an image, comes after it, so Android shows that one.",
+              "fieldName": "nativeIcon"
             }
           ],
           "members": [
@@ -12862,6 +12888,16 @@
               "description": "A raised round button (\"New\"): it fires ray-select on the bar, it is not a destination.",
               "attribute": "action",
               "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "nativeIcon",
+              "type": {
+                "text": "string"
+              },
+              "description": "With the bar's native: the icon of the system's tab bar, as raylang reads it: \"sf:house.fill\" (an SF Symbol, Apple's systems), \"ray://app/icons/home.png\" (an image the app mounted), a file path, or several joined by | (the first the system reads wins). The item's icon, drawn as an image, comes after it, so Android shows that one.",
+              "attribute": "native-icon",
+              "reflects": false
             }
           ],
           "events": [],

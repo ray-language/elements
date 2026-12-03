@@ -7,6 +7,34 @@ change the API.
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-03
+
+### Added
+
+- `ray-bottom-nav native`: in a raylang app on a phone, the system's tab bar
+  (iOS `UITabBar`, Android Material's navigation bar) takes the bar's place,
+  with its items, labels, badges and disabled state. An item's new
+  `native-icon` names the system's icon (`sf:house.fill`); its own icon is
+  drawn as an image for the systems that do not read that. A tap clicks the
+  item, so `value`, `change`, links and actions work the same; where there is
+  no system bar, the page's shows. The bridge gains the `tab_bar` operation
+  and turns the `"tab"` event into the page's `ray-elements:tab`.
+
+### Changed
+
+- `ray-bottom-nav glass` is a plain translucent material now: the bar's tint
+  and a blur, without the imitation of the iOS Liquid Glass (the light top
+  edge, the sheen). Apple's own material, where WebKit exposes it, and the
+  solid bar with less transparency stay. For the system's bar in a raylang
+  app on a phone, use `native`.
+- `elements/bridge`: `Native` has two new fields, `tab_bar` and `mount`
+  (`system()` fills them; a fake of your own needs them).
+
+### Removed
+
+- `ray-bottom-nav`: pressing an item no longer swells the bar and turns the
+  bubble into a lens (the `data-pressed` state is gone).
+
 ## [0.36.0] - 2026-12-03
 
 ### Added

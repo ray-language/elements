@@ -332,7 +332,7 @@ export interface FileFilter {
 /** What the program around the page can do natively; components use it when it is there. */
 export interface Host {
   name: string;
-  can(op: "pick_files" | "pick_path" | "confirm" | "menu_items" | "run_menu" | "popup_menu" | "window_colors" | "set_edited" | "haptic" | "share" | (string & {})): boolean;
+  can(op: "pick_files" | "pick_path" | "confirm" | "menu_items" | "run_menu" | "popup_menu" | "window_colors" | "set_edited" | "haptic" | "share" | "tab_bar" | (string & {})): boolean;
   pickFiles?(options?: { title?: string; multiple?: boolean; directory?: string; filters?: FileFilter[] }): Promise<HostFile[]>;
   pickPath?(options?: { mode?: "open" | "folder" | "save"; title?: string; directory?: string; suggested?: string; filters?: FileFilter[] }): Promise<string | null>;
   menuItems?(): Promise<HostMenuItem[]>;
@@ -342,6 +342,10 @@ export interface Host {
   setWindowColors?(colors: { background?: string; titlebar?: string }): Promise<true>;
   haptic?(kind: HapticKind): Promise<true>;
   share?(data: { text?: string; files?: string[] }): Promise<true>;
+  /** The system tab bar (up to 5 tabs; [] removes it); `selected` is an index. */
+  tabBar?(items: { title?: string; icon?: string; image?: string; badge?: string; enabled?: boolean }[], selected?: number): Promise<true>;
+  /** Calls `cb(index)` on a tap on a tab of that bar; returns the unsubscribe function. */
+  onTab?(cb: (index: number) => void): () => void;
   /** Set when the page runs under a transparent title bar (px). */
   titlebar?: { height: number; inset: number } | null;
   confirm?(options?: { title?: string; message?: string; confirmLabel?: string; cancelLabel?: string; style?: "" | "info" | "warning" | "error" }): Promise<boolean>;
@@ -1612,7 +1616,7 @@ export declare class RayBottomNav extends RayElement {
   label: string;
   /** Which labels show (the others stay for assistive technology). */
   labels: "always" | "active" | "never";
-  /** How the current destination is marked besides its color. pill: behind its icon (Material); line: under it; bubble: a capsule behind its icon and label that slides to the next one, with the items packed tighter (the iOS 26 tab bar; pair it with variant="floating" and glass). Tint the bubble with --ray-bottom-nav-bubble. */
+  /** How the current destination is marked besides its color. pill: behind its icon (Material); line: under it; bubble: a capsule behind its icon and label that slides to the next one, with the items packed tighter (pair it with variant="floating" and glass). Tint the bubble with --ray-bottom-nav-bubble. */
   indicator: "pill" | "line" | "bubble" | "none";
   /** A palette color or any CSS color for the current item and the action (default: primary). */
   color: string | undefined;
@@ -1624,10 +1628,12 @@ export declare class RayBottomNav extends RayElement {
   minimizeOnScroll: boolean | undefined;
   /** In a ray-app-shell: floats over the main content, which scrolls under it and ends above it (the shell leaves the bar's height at the end), instead of taking a row. Taps beside the bar reach the content. Pair it with glass to see the content through the bar. */
   overlay: boolean | undefined;
-  /** The iOS Liquid Glass: translucent, blurred and saturated (backdrop-filter), with a light top edge and a sheen; what scrolls under the bar shows through as soft shapes. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid. */
+  /** Translucent, blurred and saturated (backdrop-filter): what scrolls under the bar shows through as soft shapes. A plain material, not an imitation of a system's; for the system's own bar in a raylang app on a phone, use native. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid. */
   glass: boolean | undefined;
   /** Pinned to the bottom of the window (outside a shell). */
   fixed: boolean | undefined;
+  /** In a raylang app on a phone (core/raylang.js; a shell of raylang 1.27.120+, and on Android [android] material = true), the system's tab bar shows instead of this one: up to 5 items, their labels, badges (a dot as •), disabled state and icons (native-icon first, else the item's icon drawn as an image). A tap there clicks the item, so value, change, links and actions work as here. Where the system has no bar (a desktop, a browser, an older shell) this one shows. hidden removes the system's bar too. */
+  native: boolean | undefined;
   /** A selector of the element whose scrolling it follows (default: its shell's, else the window). */
   scrollTarget: string | undefined;
   /** The items, in order. */
@@ -1661,6 +1667,8 @@ export declare class RayBottomNavItem extends RayElement {
   disabled: boolean | undefined;
   /** A raised round button ("New"): it fires ray-select on the bar, it is not a destination. */
   action: boolean | undefined;
+  /** With the bar's native: the icon of the system's tab bar, as raylang reads it: "sf:house.fill" (an SF Symbol, Apple's systems), "ray://app/icons/home.png" (an image the app mounted), a file path, or several joined by | (the first the system reads wins). The item's icon, drawn as an image, comes after it, so Android shows that one. */
+  nativeIcon: string | undefined;
 }
 
 // --- Breadcrumbs (breadcrumbs)
