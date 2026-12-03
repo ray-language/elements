@@ -7,6 +7,51 @@ change the API.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-03
+
+### Added
+
+- `ray-share-button`: shares a link or a text the best way there is. In a
+  raylang app on a phone, the system share sheet (`ui.share`, raylang
+  1.27.120; files too on iOS); in a browser with one, the browser's sheet;
+  else it copies the text and the link and says "Copied". Empty, it is a
+  square button with the new `share` icon and shares the page's address;
+  `ray-share` says what happened. `share()` and `copyText()` in the core do
+  the same from code. `elements/bridge` adds the `share` operation and
+  `Native.share`.
+
+- Haptics, opt-in, in a raylang app: with `enableRaylang({ haptics: true })`
+  or `setHaptics(true)`, `ray-switch` taps as it flips and
+  `ray-segmented-control` and a stepped `ray-slider` (40 steps or fewer; a
+  finer one only at its ends) tick on a change; `haptic(kind)` plays one
+  from the app's code (at most one of a kind every 50 ms). `elements/bridge`
+  adds the `haptic` operation (`ui.haptic`) and `Native.haptic`. Off by
+  default; nothing happens in a browser.
+
+- The system's "reduce transparency" reaches the page in a raylang app
+  (macOS, iOS, Windows; WebKit has no `prefers-reduced-transparency`):
+  `elements/bridge` says it in `hello` and again when it changes, and
+  `enableRaylang()` marks `:root` with `data-ray-reduce-transparency` and
+  `--ray-reduce-transparency: 1`. With it, or the browser's
+  `prefers-reduced-transparency`, dialog backdrops lose their blur and the
+  `ray-carousel` buttons and `ray-bottom-nav glass` turn solid. Components
+  of your own use `reducedTransparency(rules)` from the core styles.
+- In a raylang app on a phone, `confirmDialog()` asks with the system's
+  alert and `ray-menu native` opens the system's menu (iOS 17.4+), at the
+  point pressed for a context menu or under the trigger otherwise
+  (raylang 1.27.120: `ui.confirm` and `ui.popup_menu_at` on iOS and
+  Android). With an older shell the page still asks with its own dialog
+  and menu.
+
+### Changed
+
+- `elements` needs raylang 1.27.120. The bridge's `Native.popup` takes the
+  point where a phone anchors the menu: `fn(window, x, y, items)`, with
+  `-1, -1` for none; a custom `Native` that sets `popup` adds the two
+  arguments. The page's `host.popupMenu(items, { x, y })` sends it.
+- `elements/bridge`'s `Native` has four new fields, `reduce_transparency`,
+  `haptic`, `share` and `windows` (the pages that said hello); `system()` fills them.
+
 ## [0.35.0] - 2026-12-01
 
 ### Added

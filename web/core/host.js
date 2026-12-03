@@ -16,11 +16,18 @@
 //     -> Promise<[{ menu, tag, title, shortcut, enabled, checked }]>  (the app's menu bar)
 //   runMenu(tag)
 //     -> Promise<true>         (the program gets the item as if chosen in the menu bar)
-//   popupMenu([{ title, enabled, checked, separator }])
-//     -> Promise<number|null>  (a native context menu at the pointer: the index
+//   popupMenu([{ title, enabled, checked, separator }], { x, y }?)
+//     -> Promise<number|null>  (a native menu, at the pointer on a desktop and
+//                               at (x, y), viewport px, on a phone: the index
 //                               chosen, null when dismissed or replaced)
 //   setEdited(edited)          (the window's "unsaved changes" mark)
 //     -> Promise<true>
+//   haptic(kind)               (a short system haptic: "light", "medium", "heavy",
+//     -> Promise<true>          "soft", "rigid", "selection", "success",
+//                               "warning" or "error"; components play it through
+//                               haptic() below, only once setHaptics(true))
+//   share({ text, files })     (the system share sheet: a message or a link, and
+//     -> Promise<true>          paths; share() below falls back on the browser)
 //   titlebar                   ({ height, inset } in px when the page runs under a
 //                               transparent title bar, else null: reserve `height`
 //                               at the top, `inset` at the start for the window
@@ -50,6 +57,94 @@ export function hostCan(op) {
 export function onHostChange(cb) {
   listeners.add(cb);
   return () => listeners.delete(cb);
+}
+
+// Haptics are opt-in: an app turns them on (setHaptics, or enableRaylang's
+// `haptics`); until then haptic() does nothing.
+let haptics = false;
+const lastHaptic = new Map();
+// The shortest gap between two haptics of a kind: a drag never buzzes.
+const HAPTIC_GAP = 50;
+
+/** Turns the components' haptics on or off (off by default). */
+export function setHaptics(on) {
+  haptics = Boolean(on);
+}
+
+/** Whether the components' haptics are on. */
+export function hapticsEnabled() {
+  return haptics;
+}
+
+/**
+ * Plays a short system haptic through the host ("light", "selection",
+ * "success"…): only with haptics on and a host that offers "haptic", at
+ * most one of a kind every 50 ms. Never throws; true when it was asked for.
+ */
+export function haptic(kind = "selection") {
+  if (!haptics || !hostCan("haptic")) return false;
+  const now = performance.now();
+  if (now - (lastHaptic.get(kind) ?? -Infinity) < HAPTIC_GAP) return false;
+  lastHaptic.set(kind, now);
+  try {
+    Promise.resolve(current.haptic(kind)).catch(() => {});
+  } catch {
+    // A host that throws: no haptic, nothing else changes.
+  }
+  return true;
+}
+
+/**
+ * Shares a text, a link or files the best way there is: the system share
+ * sheet through the host ("share": a raylang app on a phone), else the
+ * browser's (navigator.share), else the clipboard (the text and the link).
+ * `files` are paths, for the host only. Resolves to "shared" (the sheet
+ * was shown, or the browser's finished), "copied", or null (cancelled in
+ * the browser's sheet, or nothing could take it).
+ * @param {{ text?: string, url?: string, title?: string, files?: string[] }} data
+ * @returns {Promise<"shared" | "copied" | null>}
+ */
+export async function share({ text = "", url = "", title = "", files = [] } = {}) {
+  const message = [text, url].filter(Boolean).join(" ");
+  if (!message && !files.length) return null;
+  if (hostCan("share")) {
+    try {
+      await current.share({ text: message, files });
+      return "shared";
+    } catch {
+      // No sheet there (a desktop, an older shell): the browser's, or the clipboard.
+    }
+  }
+  const data = { ...(title && { title }), ...(text && { text }), ...(url && { url }) };
+  if (message && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(data))) {
+    try {
+      await navigator.share(data);
+      return "shared";
+    } catch (e) {
+      if (e?.name === "AbortError") return null;
+    }
+  }
+  return message && (await copyText(message)) ? "copied" : null;
+}
+
+/** Copies `text` to the clipboard; resolves to true when it worked. */
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // No clipboard API (or refused): a hidden field and the copy command.
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    area.remove();
+    return ok;
+  }
 }
 
 /** The title bar the page runs under ({ height, inset } px), or null. */

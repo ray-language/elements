@@ -1,6 +1,6 @@
 {
   "name": "@raylang/elements",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "description": "Web components for any app, with raylang extras (shadcn/ui + Mantine inspired)",
   "license": "Apache-2.0",
   "keywords": ["web-components", "custom-elements", "design-system", "ui", "raylang"],
@@ -55,6 +55,10 @@
     "./icon-button": {
       "types": "./ray-elements.d.ts",
       "default": "./components/icon-button/icon-button.js"
+    },
+    "./share-button": {
+      "types": "./ray-elements.d.ts",
+      "default": "./components/share-button/share-button.js"
     },
     "./toggle": {
       "types": "./ray-elements.d.ts",

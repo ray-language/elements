@@ -233,6 +233,8 @@ export declare const radiusStyles: CSSStyleSheet;
 export declare const variantStyles: CSSStyleSheet;
 /** The backdrop of modal overlays: --ray-overlay and --ray-overlay-blur on dialog::backdrop. */
 export declare const overlayStyles: CSSStyleSheet;
+/** CSS text that applies `rules` with less transparency asked for (prefers-reduced-transparency, or --ray-reduce-transparency: 1 from the raylang host); interpolate it into a css`` block. */
+export declare function reducedTransparency(rules: string): string;
 // --- motion and light dismiss ------------------------------------------------
 
 /** A duration token in ms ("fast" | "base" | "slow"). */
@@ -330,14 +332,16 @@ export interface FileFilter {
 /** What the program around the page can do natively; components use it when it is there. */
 export interface Host {
   name: string;
-  can(op: "pick_files" | "pick_path" | "confirm" | "menu_items" | "run_menu" | "popup_menu" | "window_colors" | "set_edited" | (string & {})): boolean;
+  can(op: "pick_files" | "pick_path" | "confirm" | "menu_items" | "run_menu" | "popup_menu" | "window_colors" | "set_edited" | "haptic" | "share" | (string & {})): boolean;
   pickFiles?(options?: { title?: string; multiple?: boolean; directory?: string; filters?: FileFilter[] }): Promise<HostFile[]>;
   pickPath?(options?: { mode?: "open" | "folder" | "save"; title?: string; directory?: string; suggested?: string; filters?: FileFilter[] }): Promise<string | null>;
   menuItems?(): Promise<HostMenuItem[]>;
   runMenu?(tag: string): Promise<true>;
-  popupMenu?(items: { title?: string; enabled?: boolean; checked?: boolean; separator?: boolean }[]): Promise<number | null>;
+  popupMenu?(items: { title?: string; enabled?: boolean; checked?: boolean; separator?: boolean }[], at?: { x: number; y: number }): Promise<number | null>;
   setEdited?(edited: boolean): Promise<true>;
   setWindowColors?(colors: { background?: string; titlebar?: string }): Promise<true>;
+  haptic?(kind: HapticKind): Promise<true>;
+  share?(data: { text?: string; files?: string[] }): Promise<true>;
   /** Set when the page runs under a transparent title bar (px). */
   titlebar?: { height: number; inset: number } | null;
   confirm?(options?: { title?: string; message?: string; confirmLabel?: string; cancelLabel?: string; style?: "" | "info" | "warning" | "error" }): Promise<boolean>;
@@ -360,6 +364,18 @@ export declare function hostCan(op: string): boolean;
 export declare function onHostChange(cb: (host: Host | null) => void): () => void;
 /** The title bar the page runs under ({ height, inset } px), or null. */
 export declare function titlebar(): { height: number; inset: number } | null;
+/** A system haptic: an impact, a picker's tick, or a notification pattern. */
+export type HapticKind = "light" | "medium" | "heavy" | "soft" | "rigid" | "selection" | "success" | "warning" | "error";
+/** Turns the components' haptics on or off (off by default). */
+export declare function setHaptics(on: boolean): void;
+/** Whether the components' haptics are on. */
+export declare function hapticsEnabled(): boolean;
+/** Plays a system haptic through the host, only with haptics on and a host that offers it; at most one of a kind every 50 ms. True when it was asked for. */
+export declare function haptic(kind?: HapticKind): boolean;
+/** Shares a text, a link or files: the system share sheet through the host, else the browser's, else the clipboard. `files` (paths) reach the host only. */
+export declare function share(data: { text?: string; url?: string; title?: string; files?: string[] }): Promise<"shared" | "copied" | null>;
+/** Copies a text to the clipboard; true when it worked. */
+export declare function copyText(text: string): Promise<boolean>;
 /** Makes el drag the window under a host's title bar (data-ray-drag); returns the undo function. */
 export declare function dragRegion(el: Element): () => void;
 export interface EditTracker {
@@ -389,7 +405,7 @@ export interface RaylangHost extends Host {
  * In a std/ui window whose program calls elements/bridge's handle(), installs the
  * raylang host; null in a browser or when the program does not answer in `timeout` ms.
  */
-export declare function enableRaylang(options?: { timeout?: number; ray?: unknown; windowColors?: boolean }): Promise<RaylangHost | null>;
+export declare function enableRaylang(options?: { timeout?: number; ray?: unknown; windowColors?: boolean; haptics?: boolean }): Promise<RaylangHost | null>;
 
 // --- Button (button)
 /** <ray-button> A button, or a link styled as one with href. Submits or resets its form with type. */
@@ -454,6 +470,37 @@ export declare class RayIconButton extends RayButton {
   disabled: boolean | undefined;
   /** Shows a spinner instead of the icon. */
   loading: boolean | undefined;
+}
+
+// --- Share button (share-button)
+/** <ray-share-button> Same properties as ray-button; variant defaults to default. Empty, a square button with the share icon. */
+export declare class RayShareButton extends RayButton {
+  /** The link to share. Without url, text or files, the page's address. */
+  url: string | undefined;
+  /** A message to share, before the link. */
+  text: string | undefined;
+  /** A title for the browser's share sheet (the system sheet of a raylang app ignores it). */
+  shareTitle: string | undefined;
+  /** File paths for the system share sheet of a raylang app (iOS; Android shares text and links only). */
+  files: string[] | undefined;
+  /** Accessible name and tooltip; "Share" (share-button.label) when the button is empty. */
+  label: string | undefined;
+  /** Visual style. */
+  variant: "filled" | "light" | "outline" | "subtle" | "default" | "transparent" | "gradient" | "raised";
+  /** Control height: xs…xl or any CSS length. */
+  size: "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
+  /** Not interactive. */
+  disabled: boolean | undefined;
+  /** Shares now, as a click does. */
+  share(): Promise<"shared" | "copied" | null>;
+  addEventListener<K extends keyof RayShareButtonEventMap>(type: K, listener: (this: RayShareButton, ev: RayShareButtonEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof RayShareButtonEventMap>(type: K, listener: (this: RayShareButton, ev: RayShareButtonEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+export interface RayShareButtonEventMap extends HTMLElementEventMap {
+  /** After a share: "shared" (the sheet was shown, or the browser's finished), "copied" (to the clipboard; the button says so for two seconds) or null (cancelled, or nothing could take it). */
+  "ray-share": CustomEvent<{ result: "shared" | "copied" | null }>;
 }
 
 // --- Toggle (toggle)
@@ -1577,7 +1624,7 @@ export declare class RayBottomNav extends RayElement {
   minimizeOnScroll: boolean | undefined;
   /** In a ray-app-shell: floats over the main content, which scrolls under it and ends above it (the shell leaves the bar's height at the end), instead of taking a row. Taps beside the bar reach the content. Pair it with glass to see the content through the bar. */
   overlay: boolean | undefined;
-  /** The iOS Liquid Glass: translucent, blurred and saturated (backdrop-filter), with a light top edge and a sheen; what scrolls under the bar shows through as soft shapes. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. */
+  /** The iOS Liquid Glass: translucent, blurred and saturated (backdrop-filter), with a light top edge and a sheen; what scrolls under the bar shows through as soft shapes. Use it with overlay or fixed. Tune it with --ray-bottom-nav-glass-tint (how much of the bar color, 24%) and --ray-bottom-nav-glass-blur (9px). Where WebKit exposes Apple's own material (the private -apple-visual-effect, in a WKWebView with the system appearance on), it uses the real one instead. With less transparency asked for (the system's setting) the bar turns solid. */
   glass: boolean | undefined;
   /** Pinned to the bottom of the window (outside a shell). */
   fixed: boolean | undefined;
@@ -2053,7 +2100,7 @@ export declare class RayMenu extends Floating {
   native: boolean | undefined;
   /** What the panel is placed against instead of the trigger: an element, a DOMRect or a function returning one (a text range, the pointer; read again on every reposition). The trigger still opens it. */
   anchor: Element | DOMRect | (() => DOMRect) | null;
-  /** Opens the items as the system's context menu (needs a native host); resolves to the chosen item, or null. */
+  /** Opens the items as the system's menu (needs a native host): at the pointer on a desktop, at the point pressed or under the trigger on a phone; resolves to the chosen item, or null. */
   popupNative(): Promise<RayMenuItem | null>;
   /** Opens it. */
   show(): void;
@@ -2391,7 +2438,7 @@ export interface RayCodeEventMap extends HTMLElementEventMap {
 
 // --- Icon (icon)
 /** An icon name: one of the default set, or any name an app registers with setIcons(). */
-export type IconName = "close" | "check" | "minus" | "plus" | "chevron-down" | "chevron-up" | "chevron-right" | "chevron-left" | "chevrons-left" | "chevrons-right" | "search" | "arrow-up-right" | "arrow-down-right" | "sun" | "moon" | "monitor" | "user" | "info" | "circle-check" | "alert-triangle" | "circle-x" | "menu" | "more-horizontal" | "file" | "folder" | "pause" | "play" | "terminal" | "calendar" | "image" | "download" | "eye" | "eye-off" | "bell" | "copy" | "quote" | "pipette" | "star" | "upload" | "paperclip" | "panel-left" | "settings" | "home" | "arrow-left" | "message-circle" | "camera" | "trash" | "none" | (string & {});
+export type IconName = "close" | "check" | "minus" | "plus" | "chevron-down" | "chevron-up" | "chevron-right" | "chevron-left" | "chevrons-left" | "chevrons-right" | "search" | "arrow-up-right" | "arrow-down-right" | "sun" | "moon" | "monitor" | "user" | "info" | "circle-check" | "alert-triangle" | "circle-x" | "menu" | "more-horizontal" | "file" | "folder" | "pause" | "play" | "terminal" | "calendar" | "image" | "download" | "eye" | "eye-off" | "bell" | "copy" | "quote" | "pipette" | "star" | "upload" | "share" | "paperclip" | "panel-left" | "settings" | "home" | "arrow-left" | "message-circle" | "camera" | "trash" | "none" | (string & {});
 /** <ray-icon> setIcons({ name: '<svg…>' }) replaces or adds icons (SVG markup or an SVGElement, drawn with currentColor); iconNames() lists them. An icon may have a filled version for a state (filled; "<name>:filled" in setIcons; iconNames({ filled: true }) lists them). The components draw roles ("ui.close", "ui.remove", "ui.expand"…; iconAliases()), each its glyph until the app registers the role: setIcons({ "ui.remove": … }) changes only the chips' ×. Sizes follow the font unless size; --ray-icon-size and --ray-icon-stroke tune the whole system. */
 export declare class RayIcon extends RayElement {
   /** Registered icon name (iconNames()); "none" draws nothing, a blank that keeps the alignment (a menu item without its check). */
@@ -3118,6 +3165,7 @@ declare global {
     "ray-button": RayButton;
     "ray-button-group": RayButtonGroup;
     "ray-icon-button": RayIconButton;
+    "ray-share-button": RayShareButton;
     "ray-toggle": RayToggle;
     "ray-toggle-group": RayToggleGroup;
     "ray-avatar-picker": RayAvatarPicker;

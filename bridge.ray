@@ -42,14 +42,27 @@ pub struct Native {
     pick_path: fn(string, ui.FileDialogOptions) -> Result<Option<string>, string>,
     confirm: fn(string, string, string, string, string) -> Result<bool, string>,
     file_size: fn(string) -> Result<int, string>,
-    // A context menu over a window (ui.popup_menu): the choice comes back
-    // later as a "menu" event, which route() hands to the page.
-    popup: fn(int, [ui.MenuItem]) -> Result<int, string>,
+    // A menu over a window: window, x, y (CSS px of the viewport, where a
+    // phone anchors it; -1, -1 = no point) and the items. A desktop opens it
+    // at the pointer either way (ui.popup_menu, ui.popup_menu_at). The
+    // choice comes back later as a "menu" event, which route() hands to the
+    // page.
+    popup: fn(int, int, int, [ui.MenuItem]) -> Result<int, string>,
     // The window's background and, if given, title bar colors ("#rrggbb";
     // "" = the system's).
     window_colors: fn(int, string, Option<string>) -> Result<int, string>,
     // The "unsaved changes" mark of a window.
     set_edited: fn(int, bool) -> Result<int, string>,
+    // Whether the user asked the system for less transparency.
+    reduce_transparency: fn() -> bool,
+    // A short system haptic ("light", "selection", "success"…).
+    haptic: fn(string) -> Result<int, string>,
+    // The system share sheet over a window: a text (a message, a link) and
+    // file paths. Err where there is none (the desktops).
+    share: fn(int, string, [string]) -> Result<int, string>,
+    // The windows whose page said hello: they hear when the system's
+    // transparency setting changes.
+    windows: [int],
     // The menus declared with menu(), menu_at() and replace_menu() (and
     // renamed with rename_menu()).
     menus: [Menu],
@@ -81,7 +94,9 @@ pub fn system() -> Native {
             }
         },
         file_size: fn(path: string) -> Result<int, string> { fs.file_size(path) },
-        popup: fn(h: int, items: [ui.MenuItem]) -> Result<int, string> { ui.popup_menu(h, items) },
+        popup: fn(h: int, x: int, y: int, items: [ui.MenuItem]) -> Result<int, string> {
+            if (x < 0 || y < 0) { ui.popup_menu(h, items) } else { ui.popup_menu_at(h, x, y, items) }
+        },
         window_colors: fn(h: int, background: string, titlebar: Option<string>) -> Result<int, string> {
             ui.set_background(h, background)?;
             match (titlebar) {
@@ -90,6 +105,10 @@ pub fn system() -> Native {
             }
         },
         set_edited: fn(h: int, edited: bool) -> Result<int, string> { ui.set_edited(h, edited) },
+        reduce_transparency: fn() -> bool { ui.reduce_transparency() },
+        haptic: fn(kind: string) -> Result<int, string> { ui.haptic(kind) },
+        share: fn(h: int, text: string, files: [string]) -> Result<int, string> { ui.share(h, text, files) },
+        windows: [],
         menus: [],
     }
 }
@@ -237,6 +256,22 @@ pub fn popup_choice_js(tag: string) -> Option<string> {
     )
 }
 
+// The script that tells a page the system's transparency setting.
+pub fn reduce_transparency_js(on: bool) -> string {
+    "document.dispatchEvent(new CustomEvent(\"ray-elements:reduce-transparency\", { detail: { on: ${on} } }))"
+}
+
+fn forget_window(n: Native, window: int) {
+    var i = 0;
+    while (i < n.windows.len()) {
+        if (n.windows[i] == window) {
+            remove_at(n.windows, i);
+        } else {
+            i = i + 1;
+        }
+    }
+}
+
 // --- the loop ----------------------------------------------------------------
 
 // Answers `e` if it is a ray-elements request; false for anything else.
@@ -255,6 +290,19 @@ pub fn handle_with(e: ui.UiEvent, n: Native) -> bool {
 // or, for a menu item the page ran (the palette), a "menu" event with its tag,
 // as if chosen from the menu bar.
 pub fn route(n: Native, e: ui.UiEvent) -> Option<ui.UiEvent> {
+    // The system's transparency setting changed (window 0): every page
+    // hears it; the app gets the event too.
+    if (e.kind == "reduce_transparency") {
+        let js = reduce_transparency_js(e.tag == "true");
+        for w in n.windows {
+            let _told = ui.eval_js(w, js);
+        }
+        return Option.Some(e);
+    }
+    if (e.kind == "closed") {
+        forget_window(n, e.window);
+        return Option.Some(e);
+    }
     if (e.kind == "menu") {
         return match (popup_choice_js(e.tag)) {
             Option.Some(js) => {
@@ -318,7 +366,7 @@ fn respond(n: Native, window: int, body: string) -> Option<(string, Option<strin
 // The operations; each returns its value as JSON text.
 fn run(n: Native, window: int, op: string, j: json.Json) -> Result<string, string> {
     match (op) {
-        "hello" => Result.Ok(hello()),
+        "hello" => Result.Ok(hello(n, window)),
         "pick_files" => pick_files(n, j),
         "pick_path" => pick_path(n, j),
         "confirm" => confirm(n, j),
@@ -326,6 +374,18 @@ fn run(n: Native, window: int, op: string, j: json.Json) -> Result<string, strin
         "run_menu" => run_menu(n, j),
         "popup_menu" => popup_menu(n, window, j),
         "window_colors" => window_colors(n, window, j),
+        "share" => {
+            var files: [string] = [];
+            for f in json.get_array(j, "files").unwrap_or([]) {
+                files.push(json.as_string(f).unwrap_or(""));
+            }
+            n.share(window, json.get_string(j, "text").unwrap_or(""), files)?;
+            Result.Ok("true")
+        },
+        "haptic" => {
+            n.haptic(json.get_string(j, "kind").unwrap_or("selection"))?;
+            Result.Ok("true")
+        },
         "set_edited" => {
             n.set_edited(window, json.get_bool(j, "edited").unwrap_or(false))?;
             Result.Ok("true")
@@ -334,32 +394,20 @@ fn run(n: Native, window: int, op: string, j: json.Json) -> Result<string, strin
     }
 }
 
-const OPS: [string] = ["hello", "pick_files", "pick_path", "confirm", "menu_items", "run_menu", "popup_menu", "window_colors", "set_edited"];
+// On a phone too: message dialogs and menus at a point need a shell
+// generated by raylang 1.27.120+ (an older one answers Err, and the page
+// falls back on its own dialog or menu), and a system menu iOS 17.4+.
+const OPS: [string] = ["hello", "pick_files", "pick_path", "confirm", "menu_items", "run_menu", "popup_menu", "window_colors", "set_edited", "haptic", "share"];
 
-// What std/ui does not have on a phone (v1): message dialogs ("message
-// dialogs are not available on mobile") and menus, context menus included.
-// Not offered there, the page uses its own dialog and menu.
-const DESKTOP_ONLY: [string] = ["confirm", "popup_menu"];
-
-// The operations offered on `os` (platform()'s names).
-fn ops(os: string) -> [string] {
-    if (os != "ios" && os != "android") {
-        return OPS;
+// The page's window is remembered, for reduce_transparency_js().
+fn hello(n: Native, window: int) -> string {
+    if (window != 0 && !n.windows.contains(window)) {
+        n.windows.push(window);
     }
-    var out: [string] = [];
-    for op in OPS {
-        if (!DESKTOP_ONLY.contains(op)) {
-            out.push(op);
-        }
-    }
-    out
-}
-
-fn hello() -> string {
     json.obj().field("protocol", PROTOCOL).field("version", version.VERSION).field("platform", platform()).field(
         "ops",
-        json.list(ops(platform()))
-    ).render()
+        json.list(OPS)
+    ).field("reduce_transparency", n.reduce_transparency()).render()
 }
 
 // -> [{menu, tag, title, shortcut, enabled, checked}]: the items the app
@@ -394,7 +442,7 @@ fn run_menu(n: Native, j: json.Json) -> Result<string, string> {
     Result.Err("run_menu: no menu item '${tag}'")
 }
 
-// {id, items: [{title, shortcut, enabled, checked, separator}]} -> true once
+// {id, items: [{title, shortcut, enabled, checked, separator}], x?, y?} -> true once
 // the menu is on screen; the choice reaches the page later as the
 // "ray-elements:menu" event ({id, index}), and nothing when it is dismissed.
 fn popup_menu(n: Native, window: int, j: json.Json) -> Result<string, string> {
@@ -412,7 +460,7 @@ fn popup_menu(n: Native, window: int, j: json.Json) -> Result<string, string> {
         }
         index = index + 1;
     }
-    n.popup(window, items)?;
+    n.popup(window, json.get_int(j, "x").unwrap_or(-1), json.get_int(j, "y").unwrap_or(-1), items)?;
     Result.Ok("true")
 }
 
@@ -555,13 +603,25 @@ fn fake() -> Native {
         confirm: fn(title: string, text: string, ok: string, cancel: string, style: string) -> Result<bool, string> {
             Result.Ok(title.starts_with("yes"))
         },
-        popup: fn(h: int, items: [ui.MenuItem]) -> Result<int, string> {
-            if (items.len() == 0) { Result.Err("empty menu") } else { Result.Ok(0) }
+        popup: fn(h: int, x: int, y: int, items: [ui.MenuItem]) -> Result<int, string> {
+            if (items.len() == 0) {
+                return Result.Err("empty menu");
+            }
+            // A menu titled "where?" answers with its point.
+            if (items[0].title == "where?") { Result.Err("at ${x},${y}") } else { Result.Ok(0) }
         },
         window_colors: fn(h: int, background: string, titlebar: Option<string>) -> Result<int, string> {
             if (h == 0) { Result.Err("no window") } else { Result.Ok(0) }
         },
         set_edited: fn(h: int, edited: bool) -> Result<int, string> { Result.Ok(0) },
+        reduce_transparency: fn() -> bool { true },
+        share: fn(h: int, text: string, files: [string]) -> Result<int, string> {
+            if (text == "" && files.len() == 0) { Result.Err("nothing to share") } else { Result.Err("shared ${text}|${files.len()}") }
+        },
+        haptic: fn(kind: string) -> Result<int, string> {
+            if (kind == "buzz") { Result.Err("unknown haptic 'buzz'") } else { Result.Ok(0) }
+        },
+        windows: [],
         menus: [],
         file_size: fn(path: string) -> Result<int, string> {
             if (path.ends_with(".missing")) { Result.Err("gone") } else { Result.Ok(base_name(path).len() * 10) }
@@ -580,7 +640,7 @@ fn ignores_what_is_not_a_bridge_request() {
 fn says_hello() {
     let a = answer(fake(), "{\"ray-elements\":1,\"op\":\"hello\"}").unwrap();
     assert(a.starts_with("{\"ok\":true,\"value\":{\"protocol\":1,\"version\":\"" + version.VERSION + "\",\"platform\":\""));
-    assert(a.ends_with("\"ops\":[\"hello\",\"pick_files\",\"pick_path\",\"confirm\",\"menu_items\",\"run_menu\",\"popup_menu\",\"window_colors\",\"set_edited\"]}}"));
+    assert(a.ends_with("\"ops\":[\"hello\",\"pick_files\",\"pick_path\",\"confirm\",\"menu_items\",\"run_menu\",\"popup_menu\",\"window_colors\",\"set_edited\",\"haptic\",\"share\"],\"reduce_transparency\":true}}"));
 }
 
 @test
@@ -703,16 +763,6 @@ fn lists_and_runs_the_items_of_submenus() {
 }
 
 @test
-fn offers_on_a_phone_only_what_it_has() {
-    assert_eq(ops("macos"), OPS);
-    assert_eq(ops("linux"), OPS);
-    let phone = ops("ios");
-    assert(!phone.contains("confirm") && !phone.contains("popup_menu"));
-    assert(phone.contains("pick_files") && phone.contains("hello"));
-    assert_eq(ops("android"), phone);
-}
-
-@test
 fn runs_a_menu_item() {
     let n = with_menus();
     assert_eq(respond(n, 3, "{\"ray-elements\":1,\"op\":\"run_menu\",\"tag\":\"new\"}").unwrap().1.unwrap_or("-"), "new");
@@ -729,6 +779,10 @@ fn opens_a_context_menu() {
         "{\"ok\":true,\"value\":true}"
     );
     assert(answer(fake(), "{\"ray-elements\":1,\"op\":\"popup_menu\",\"id\":1,\"items\":[]}").unwrap().contains("empty menu"));
+    // The point where a phone anchors it, or none (-1, -1).
+    let where = "{\"ray-elements\":1,\"op\":\"popup_menu\",\"id\":2,\"items\":[{\"title\":\"where?\"}]";
+    assert(answer(fake(), "${where},\"x\":12,\"y\":340}").unwrap().contains("at 12,340"));
+    assert(answer(fake(), "${where}}").unwrap().contains("at -1,-1"));
     assert_eq(
         popup_choice_js("ray-elements:popup:7:2").unwrap(),
         "document.dispatchEvent(new CustomEvent(\"ray-elements:menu\", { detail: { id: 7, index: 2 } }))"
@@ -754,4 +808,32 @@ fn sets_the_window_colors() {
     assert(answer(fake(), "{\"ray-elements\":1,\"op\":\"window_colors\",\"background\":\"#gg0000\"}").unwrap().contains("not a #rrggbb"));
     assert(answer(fake(), "{\"ray-elements\":1,\"op\":\"window_colors\",\"background\":\"#000000\"}").unwrap().contains("no window"));
     assert_eq(respond(fake(), 2, "{\"ray-elements\":1,\"op\":\"set_edited\",\"edited\":true}").unwrap().0, ok);
+}
+
+@test
+fn tells_the_pages_about_transparency() {
+    let n = fake();
+    assert(respond(n, 3, "{\"ray-elements\":1,\"op\":\"hello\"}").unwrap().0.contains("\"reduce_transparency\":true"));
+    let _again = respond(n, 3, "{\"ray-elements\":1,\"op\":\"hello\"}");
+    let _other = respond(n, 5, "{\"ray-elements\":1,\"op\":\"hello\"}");
+    assert_eq(n.windows, [3, 5]);
+    forget_window(n, 3);
+    assert_eq(n.windows, [5]);
+    assert_eq(
+        reduce_transparency_js(false),
+        "document.dispatchEvent(new CustomEvent(\"ray-elements:reduce-transparency\", { detail: { on: false } }))"
+    );
+}
+
+@test
+fn plays_a_haptic() {
+    assert_eq(answer(fake(), "{\"ray-elements\":1,\"op\":\"haptic\",\"kind\":\"selection\"}").unwrap(), "{\"ok\":true,\"value\":true}");
+    assert(answer(fake(), "{\"ray-elements\":1,\"op\":\"haptic\",\"kind\":\"buzz\"}").unwrap().contains("unknown haptic"));
+}
+
+@test
+fn shares() {
+    // The fake answers with what reached it.
+    assert(answer(fake(), "{\"ray-elements\":1,\"op\":\"share\",\"text\":\"https://x.dev\",\"files\":[\"/a\",\"/b\"]}").unwrap().contains("shared https://x.dev|2"));
+    assert(answer(fake(), "{\"ray-elements\":1,\"op\":\"share\"}").unwrap().contains("nothing to share"));
 }
