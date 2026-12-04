@@ -7,6 +7,27 @@ change the API.
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-04
+
+### Fixed
+
+- Modern CSS colors are read everywhere the library converts a color:
+  `oklch()`, `oklab()`, `lab()`, `lch()`, `color(display-p3 …)`,
+  `color-mix()` in any space and relative colors, as well as `light-dark()`,
+  `currentcolor` and `var()` against the element. `definePrimary("oklch(…)")`
+  threw "is not a CSS color"; a theme whose background or primary was one of
+  them left the window's colors and the native tab bar's accent unset in a
+  raylang app; `ray-color-picker` rejected them. A wide-gamut color is
+  clipped to sRGB, which is what the shades and the native colors use.
+  `parseColorValue` keeps the alpha of any format now.
+- `withAlpha()` returned a wrong color for a modern one without saying so:
+  it took the numbers of `oklch(62.8% 0.2577 29.23)` as rgb and gave
+  `rgba(0.628, 0.2577, 29.23, …)`. It reads any CSS color now, and a string
+  that is not a color throws a `TypeError` instead of turning black.
+  `chartTheme()` gives `#rrggbb` or `rgba()` for every token, also one
+  overridden with a modern color, which chart libraries such as Chart.js do
+  not parse.
+
 ## [0.38.1] - 2026-12-04
 
 ### Fixed

@@ -1,6 +1,6 @@
 # ray-elements
 
-> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.38.1.
+> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.39.0.
 
 ray-elements is a design system of standard web components (custom elements
 with Shadow DOM, no dependencies): `<ray-button>`, `<ray-input>`,
@@ -162,8 +162,9 @@ green a check, red an error, yellow a warning, others info).
   `data-theme="light"` | `"dark"`; change the primary color with
   `data-primary="violet"` (a palette color).
 - From JS: `setTheme("light" | "dark" | "system")`, `setPrimary("violet")`,
-  `definePrimary("#7c3aed")` (any brand color: builds the ten shades and
-  checks contrast), `onThemeChange(cb)`. `<ray-theme-toggle>` is the switch.
+  `definePrimary("#7c3aed")` (any brand color, in any CSS format:
+  `oklch(55% 0.2 290)`, `color(display-p3 …)`…; builds the ten shades in
+  sRGB and checks contrast), `onThemeChange(cb)`. `<ray-theme-toggle>` is the switch.
 - App-wide defaults for a component: `configure({ defaults: { "ray-button":
   { variant: "light" } } })`.
 - Surfaces: `--ray-background` (the page), `--ray-card` (cards, dialogs,
