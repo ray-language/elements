@@ -15295,7 +15295,7 @@
           "name": "RayCommandPalette",
           "tagName": "ray-command-palette",
           "customElement": true,
-          "description": "Running an action fires ray-select and calls its onSelect. The best matches come first, grouped.",
+          "description": "Running an action fires ray-select and calls its onSelect. The best matches come first, grouped. Results that depend on what is typed (a calculation, a search in the program): listen to ray-query and assign actions again, at once or when the answer arrives (check that detail.query is still the query); an action with always: true is listed whatever the query, before the matches, and the active action stays active when actions change. palette.addEventListener(\"ray-query\", async (e) => { const found = await search(e.detail.query); if (palette.query === e.detail.query) palette.actions = [...base, ...found.map((f) => ({ id: f.id, label: f.title, group: \"Notes\", always: true }))]; });",
           "superclass": {
             "name": "RayElement"
           },
@@ -15588,6 +15588,13 @@
                 "text": "CustomEvent<{ action: CommandAction }>"
               },
               "description": "An action was run."
+            },
+            {
+              "name": "ray-query",
+              "type": {
+                "text": "CustomEvent<{ query: string }>"
+              },
+              "description": "The user typed: assign actions for the new query (now or later)."
             },
             {
               "name": "ray-open",
@@ -19107,7 +19114,7 @@
           "name": "RayIcon",
           "tagName": "ray-icon",
           "customElement": true,
-          "description": "setIcons({ name: '<svg…>' }) replaces or adds icons (SVG markup or an SVGElement, drawn with currentColor); iconNames() lists them. An icon may have a filled version for a state (filled; \"<name>:filled\" in setIcons; iconNames({ filled: true }) lists them). The components draw roles (\"ui.close\", \"ui.remove\", \"ui.expand\"…; iconAliases()), each its glyph until the app registers the role: setIcons({ \"ui.remove\": … }) changes only the chips' ×. Sizes follow the font unless size; --ray-icon-size and --ray-icon-stroke tune the whole system.",
+          "description": "setIcons({ name: '<svg…>' }) replaces or adds icons; it and iconNames(), iconAliases() and getIcon() come from @raylang/elements/core (import { setIcons } from \"@raylang/elements/core\"), not from this subpath, which only defines the element. setIcons() takes SVG markup or an SVGElement, drawn with currentColor; iconNames() lists them. An icon may have a filled version for a state (filled; \"<name>:filled\" in setIcons; iconNames({ filled: true }) lists them). The components draw roles (\"ui.close\", \"ui.remove\", \"ui.expand\"…; iconAliases()), each its glyph until the app registers the role: setIcons({ \"ui.remove\": … }) changes only the chips' ×. Sizes follow the font unless size; --ray-icon-size and --ray-icon-stroke tune the whole system.",
           "superclass": {
             "name": "RayElement"
           },
@@ -21565,7 +21572,7 @@
           "name": "RayToaster",
           "tagName": "ray-toaster",
           "customElement": true,
-          "description": "Created by notify() when missing; add one yourself to choose its position. A stack (newest in front, older ones peeking behind) that spreads into a list on hover or keyboard focus; on touch screens a tap expands it, a tap outside collapses it, and a sideways swipe dismisses a toast. Auto-close pauses while expanded. Full width on phones.",
+          "description": "Created by notify() when missing; add one yourself to choose its position. A stack (newest in front, older ones peeking behind) that spreads into a list on hover or keyboard focus; on touch screens a tap expands it, a tap outside collapses it, and a sideways swipe dismisses a toast. Auto-close pauses while expanded. Full width on phones. It keeps clear of the safe-area insets and, at the top, of a full_content window's title bar (--ray-titlebar-height); --ray-toaster-offset (a CSS length, on the toaster or an ancestor) moves it further from its edge, past an app's own top or bottom bar.",
           "superclass": {
             "name": "RayElement"
           },

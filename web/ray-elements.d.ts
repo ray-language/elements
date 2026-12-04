@@ -1946,11 +1946,11 @@ export declare class RayTabPanel extends RayElement {
 }
 
 // --- Command palette (command-palette)
-/** An action of ray-command-palette. icon is a 1.25rem square (a registered icon name, text or a Node); prefix is content of any width before the label (text or a Node, e.g. a ray-badge with an HTTP method), not searched. */
-export type CommandAction = { id?: string; label: string; description?: string; group?: string; keywords?: string | string[]; shortcut?: string; icon?: string | Node; prefix?: string | Node; disabled?: boolean; native?: boolean; tag?: string; onSelect?: (action: CommandAction) => void };
+/** An action of ray-command-palette. icon is a 1.25rem square (a registered icon name, text or a Node); prefix is content of any width before the label (text or a Node, e.g. a ray-badge with an HTTP method), not searched. always: listed whatever the query, before the matches (a result computed from the query). */
+export type CommandAction = { id?: string; label: string; description?: string; group?: string; keywords?: string | string[]; shortcut?: string; icon?: string | Node; prefix?: string | Node; disabled?: boolean; always?: boolean; native?: boolean; tag?: string; onSelect?: (action: CommandAction) => void };
 /** How well an action matches a query (0 = not at all). */
 export declare function score(action: CommandAction, query: string): number;
-/** <ray-command-palette> Running an action fires ray-select and calls its onSelect. The best matches come first, grouped. */
+/** <ray-command-palette> Running an action fires ray-select and calls its onSelect. The best matches come first, grouped. Results that depend on what is typed (a calculation, a search in the program): listen to ray-query and assign actions again, at once or when the answer arrives (check that detail.query is still the query); an action with always: true is listed whatever the query, before the matches, and the active action stays active when actions change. palette.addEventListener("ray-query", async (e) => { const found = await search(e.detail.query); if (palette.query === e.detail.query) palette.actions = [...base, ...found.map((f) => ({ id: f.id, label: f.title, group: "Notes", always: true }))]; }); */
 export declare class RayCommandPalette extends RayElement {
   /** Shown. */
   open: boolean | undefined;
@@ -1996,6 +1996,8 @@ export declare class RayCommandPalette extends RayElement {
 export interface RayCommandPaletteEventMap extends HTMLElementEventMap {
   /** An action was run. */
   "ray-select": CustomEvent<{ action: CommandAction }>;
+  /** The user typed: assign actions for the new query (now or later). */
+  "ray-query": CustomEvent<{ query: string }>;
   /** After it opened. */
   "ray-open": CustomEvent<unknown>;
   /** After it closed. */
@@ -2450,7 +2452,7 @@ export interface RayCodeEventMap extends HTMLElementEventMap {
 // --- Icon (icon)
 /** An icon name: one of the default set, or any name an app registers with setIcons(). */
 export type IconName = "close" | "check" | "minus" | "plus" | "chevron-down" | "chevron-up" | "chevron-right" | "chevron-left" | "chevrons-left" | "chevrons-right" | "search" | "arrow-up-right" | "arrow-down-right" | "sun" | "moon" | "monitor" | "user" | "info" | "circle-check" | "alert-triangle" | "circle-x" | "menu" | "more-horizontal" | "file" | "folder" | "pause" | "play" | "terminal" | "calendar" | "image" | "download" | "eye" | "eye-off" | "bell" | "copy" | "quote" | "pipette" | "star" | "upload" | "share" | "paperclip" | "panel-left" | "settings" | "home" | "arrow-left" | "message-circle" | "camera" | "trash" | "none" | (string & {});
-/** <ray-icon> setIcons({ name: '<svg…>' }) replaces or adds icons (SVG markup or an SVGElement, drawn with currentColor); iconNames() lists them. An icon may have a filled version for a state (filled; "<name>:filled" in setIcons; iconNames({ filled: true }) lists them). The components draw roles ("ui.close", "ui.remove", "ui.expand"…; iconAliases()), each its glyph until the app registers the role: setIcons({ "ui.remove": … }) changes only the chips' ×. Sizes follow the font unless size; --ray-icon-size and --ray-icon-stroke tune the whole system. */
+/** <ray-icon> setIcons({ name: '<svg…>' }) replaces or adds icons; it and iconNames(), iconAliases() and getIcon() come from @raylang/elements/core (import { setIcons } from "@raylang/elements/core"), not from this subpath, which only defines the element. setIcons() takes SVG markup or an SVGElement, drawn with currentColor; iconNames() lists them. An icon may have a filled version for a state (filled; "<name>:filled" in setIcons; iconNames({ filled: true }) lists them). The components draw roles ("ui.close", "ui.remove", "ui.expand"…; iconAliases()), each its glyph until the app registers the role: setIcons({ "ui.remove": … }) changes only the chips' ×. Sizes follow the font unless size; --ray-icon-size and --ray-icon-stroke tune the whole system. */
 export declare class RayIcon extends RayElement {
   /** Registered icon name (iconNames()); "none" draws nothing, a blank that keeps the alignment (a menu item without its check). */
   name: IconName | undefined;
@@ -2778,7 +2780,7 @@ export interface RayNotificationEventMap extends HTMLElementEventMap {
   /** An action button was pressed; detail.index says which (notify() runs its onClick and closes it). */
   "ray-action": CustomEvent<unknown>;
 }
-/** <ray-toaster> Created by notify() when missing; add one yourself to choose its position. A stack (newest in front, older ones peeking behind) that spreads into a list on hover or keyboard focus; on touch screens a tap expands it, a tap outside collapses it, and a sideways swipe dismisses a toast. Auto-close pauses while expanded. Full width on phones. */
+/** <ray-toaster> Created by notify() when missing; add one yourself to choose its position. A stack (newest in front, older ones peeking behind) that spreads into a list on hover or keyboard focus; on touch screens a tap expands it, a tap outside collapses it, and a sideways swipe dismisses a toast. Auto-close pauses while expanded. Full width on phones. It keeps clear of the safe-area insets and, at the top, of a full_content window's title bar (--ray-titlebar-height); --ray-toaster-offset (a CSS length, on the toaster or an ancestor) moves it further from its edge, past an app's own top or bottom bar. */
 export declare class RayToaster extends RayElement {
   /** Corner of the stack: -start/-end follow the writing direction; -left/-right are sides of the screen. */
   position: "bottom-end" | "bottom-start" | "bottom-center" | "top-end" | "top-start" | "top-center" | "bottom-right" | "bottom-left" | "top-right" | "top-left";

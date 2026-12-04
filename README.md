@@ -7,11 +7,11 @@
 >
 > ```toml
 > [dependencies]
-> elements = "^0.39.0"
+> elements = "^0.40.0"
 > ```
 >
 > Without an index, the direct git dependency:
-> `elements = "git+https://github.com/ray-language/elements@v0.39.0"`.
+> `elements = "git+https://github.com/ray-language/elements@v0.40.0"`.
 
 
 [ray-elements](https://github.com/ray-language/ray-elements) for raylang apps: the design
@@ -34,7 +34,7 @@ or, pinning the tag without the index:
 
 ```toml
 [dependencies]
-elements = "git+https://github.com/ray-language/elements@v0.39.0"
+elements = "git+https://github.com/ray-language/elements@v0.40.0"
 ```
 
 ## Use
@@ -46,7 +46,8 @@ import elements/bridge;
 fn main() -> int {
     ui.mount_embed_at("", "assets").unwrap(); // the app's own page ([native] embed)
     let h = ui.open("App", "ray://app/index.html", 960, 640).unwrap();
-    for e in ui.events() {
+    while (true) {
+        let e = ui.next_event().unwrap();
         if (bridge.handle(e)) {
             continue;                         // a ray-elements request, answered
         }
