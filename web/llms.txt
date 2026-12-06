@@ -1,6 +1,6 @@
 # ray-elements
 
-> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.41.0.
+> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.42.0.
 
 ray-elements is a design system of standard web components (custom elements
 with Shadow DOM, no dependencies): `<ray-button>`, `<ray-input>`,
@@ -185,7 +185,9 @@ green a check, red an error, yellow a warning, others info).
   `oklch(55% 0.2 290)`, `color(display-p3 …)`…; builds the ten shades in
   sRGB and checks contrast), `onThemeChange(cb)`. `<ray-theme-toggle>` is the switch.
 - App-wide defaults for a component: `configure({ defaults: { "ray-button":
-  { variant: "light" } } })`.
+  { variant: "light" } } })`. They fill what the markup and code leave unset,
+  also on the elements already on the page (the HTML's, connected when the
+  components are defined): calling it from the app's module is enough.
 - Surfaces: `--ray-background` (the page), `--ray-card` (cards, dialogs,
   drawers), `--ray-sidebar` (the app's frame: `ray-sidebar`, and your own
   header or status bar), `--ray-subtle` (the same quiet step for any

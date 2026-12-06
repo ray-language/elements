@@ -7,6 +7,38 @@ change the API.
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-06
+
+### Added
+
+- `--ray-bottom-nav-icon-size` and `--ray-bottom-nav-icon-stroke` set the
+  size (1.375rem) and stroke (1.75) of `ray-bottom-nav`'s icons; they were
+  fixed inside the component. The stroke reaches the system's bar too.
+
+### Fixed
+
+- `configure({ defaults })` now also reaches the elements already on the
+  page. The ones written in the HTML connect when the components are defined,
+  before the app's module can call it, so they kept the components' own
+  defaults (a field stayed at `size="sm"`). A newer default replaces an older
+  one where it was applied; an attribute or a property set still wins.
+- `ray-textarea autosize` showed a single line, whatever its `rows`, when it
+  got its value while hidden (in a section shown later): it measured the
+  text with nothing laid out. It now keeps the rows' height until it can
+  measure, and fits again (in the next frame) when it shows or its width
+  changes.
+- `ray-bottom-nav native`: the system's tab bar stayed on screen, with taps
+  that did nothing, after the app loaded another page; and a
+  `<ray-bottom-nav native hidden>` there did not take it away. Leaving the
+  page now removes it (and coming back from the page cache shows it again),
+  and a native bar hidden from the start removes the one an earlier page
+  left.
+- `ray-bottom-nav native` drew every tab of the system's bar with the
+  icon's filled version, selected or not (the system uses one image for
+  both), so an icon that has one (`home`) stayed solid among line icons. It
+  now sends the line version, with the page's stroke instead of the SVG's 2,
+  so the two bars match. `native-icon` still picks a system symbol.
+
 ## [0.41.0] - 2026-12-06
 
 ### Added
