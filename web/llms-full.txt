@@ -1,6 +1,6 @@
 # ray-elements
 
-> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.40.0.
+> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.41.0.
 
 ray-elements is a design system of standard web components (custom elements
 with Shadow DOM, no dependencies): `<ray-button>`, `<ray-input>`,
@@ -109,6 +109,25 @@ reference of every component follows them.
 `ray-app-bar` is the header on the desktop too (its `label` is the title;
 several elements may share the `end` slot). On narrow screens the sidebar
 becomes a drawer and the shell switches to a phone layout by itself.
+
+## Phones (mobile first)
+
+- Write the phone layout first and widen it with `min-width` media queries
+  (breakpoints as values: `36em`, `48em`, `62em`, `75em`, `88em`), or
+  `ray-grid cols="1 sm:2 lg:4"`.
+- The viewport meta is
+  `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+  **Never** add `maximum-scale=1` or `user-scalable=no` to stop iOS zooming
+  into a field: on a touch screen the fields' text is already 16px or more,
+  and those settings take pinch zoom away from the reader.
+- Small controls already take taps in 44px (`--ray-touch-target`) on a touch
+  screen. The main action of a screen is `size="md"` and `full-width` on a
+  phone; keep `xs` controls in a row at least `--ray-space-2` apart.
+- Spacing: `--ray-space-md` from the screen's edge and between fields,
+  `--ray-space-xl` between sections. Full height is `100dvh`, not `100vh`.
+- Set `type`, `inputmode`, `enterkeyhint` and `autocomplete` on fields: they
+  pick the phone's keyboard and autofill.
+- Nothing only on hover. See the Mobile guide.
 
 ## Forms
 
@@ -285,14 +304,21 @@ fn run() -> Result<int, string> {
 
 With the bridge: `<ray-file-upload native>` and `<ray-path-input>` use the
 system file dialogs and give real paths, `confirmDialog()` asks with the
-system dialog, `<ray-menu native>` opens a native context menu (fill
-items that depend on the click in its `ray-request-open`, not in your own
-`contextmenu` listener),
+system dialog, `<ray-menu native>` opens the system's menu, on a desktop
+and on a phone (fill items that depend on the click in its
+`ray-request-open`, not in your own `contextmenu` listener),
 `<ray-command-palette native-menus>` runs the app's menu bar
 (`bridge.menu`, `bridge.route`), `ray-app-shell` becomes the title bar of a
 `full_content` window, and `trackEdits(form)` shows the unsaved mark. The
 components that use it have an "In a raylang app" section. Without the
 bridge every component keeps its web behavior.
+
+`native` follows one rule: automatic (`ray-select`, `ray-date-picker`:
+`native="auto"`, the system's picker on a touch screen) when the system's
+version is equivalent; an option (`ray-menu`, `ray-mode-input`,
+`ray-file-upload`, `ray-bottom-nav`: `native`) when it changes what you get
+or drops features. On a phone, turn the options on where their limits do
+not matter (a menu of plain items, a bottom nav without custom variants).
 
 ## Check your markup
 
@@ -1333,7 +1359,8 @@ Properties:
 - `display`: `label` | `icon` | `both`, reflects. What the trigger shows: the mode's hint or label, its icon, or both. Default: the icon when the mode has one, else the label.
 - `position`: `start` | `end`, default `start`, reflects. The side of the field the trigger sits on.
 - `menuLabel` (attribute `menu-label`): string, default `Mode` (text `mode-input.menu`). The trigger's accessible name, read with the current mode ("Mode: File").
-- `nativeMenu` (attribute `native-menu`): boolean, reflects. With a native host (a std/ui window with the bridge), the system's menu (no descriptions there).
+- `native`: boolean, reflects. With a native host (a std/ui window with the bridge), the menu opens as the system's menu (no descriptions there), like ray-menu's native.
+- `nativeMenu` (attribute `native-menu`): boolean, reflects. Deprecated: the older name of native, which it still turns on.
 
 Also the properties of RayInput (`<ray-input>`): `value`, `type`, `name`, `label`, `description`, `descriptionPosition`, `error`, `placeholder`, `required`, `disabled`, `readonly`, `size`, `radius`, `variant`, `highlight`, `complete`, `suggestionsLabel`.
 
@@ -2722,7 +2749,7 @@ Texts (`setStrings`; English):
 
 ### Menu
 
-A dropdown menu (menu button pattern: arrows, Home/End, typeahead, Enter, Escape) or, with context, a context menu at the pointer. Opened from the keyboard it marks the first item (ArrowUp: the last); opened by a tap or a click it marks none, as a system menu, and the arrows or typeahead then reach the items.
+A dropdown menu (menu button pattern: arrows, Home/End, typeahead, Enter, Escape) or, with context, a context menu at the pointer. Opened from the keyboard it marks the first item (ArrowUp: the last); opened by a tap or a click it marks none, as a system menu, and the arrows or typeahead then reach the items. In a raylang app, native opens it as the system's menu (desktop and phone).
 
 Import: `import "@raylang/elements/menu";` · Category: Overlays
 
@@ -2734,7 +2761,7 @@ Properties:
 - `placement`: `bottom-start` | `bottom` | `bottom-end` | `top-start` | `top` | `top-end` | `right-start` | `left-start`, default `bottom-start`, reflects. Preferred side and alignment: top/bottom/left/right are sides of the screen; on top and bottom, -start/-end follow the writing direction (right to left, "bottom-start" lines up the right edges).
 - `context`: boolean, reflects. Opens on right click (contextmenu) over the trigger area, at the pointer.
 - `keepOpen` (attribute `keep-open`): boolean, reflects. Choosing an item does not close the menu.
-- `native`: boolean, reflects. With a native host (ray-elements/core/raylang.js in a std/ui window), opens as the system's context menu at the pointer: items and dividers, same ray-select. Where the system has none (a phone: the bridge does not offer it) or the call fails, the page's menu opens.
+- `native`: boolean, reflects. With a native host (ray-elements/core/raylang.js in a std/ui window), opens as the system's menu: at the pointer on a desktop; on a phone (raylang 1.27.120+) at the point pressed (context) or under the trigger. Items and dividers (not labels, icons nor nested menus), checkable items with their mark; the same ray-select. Without a host, or when the call fails, the page's menu opens.
 - `anchor` (property only): `Element | DOMRect | (() => DOMRect) | null`. What the panel is placed against instead of the trigger: an element, a DOMRect or a function returning one (a text range, the pointer; read again on every reposition). The trigger still opens it.
 
 Also the properties of Floating: `offset`.
@@ -2801,7 +2828,7 @@ A separator between groups of items.
 
 #### In a raylang app
 
-With `native` and [the native bridge](https://elements.raylang.dev/raylang.html#using-the-bridge), the menu opens as the system's context menu at the pointer: its items and dividers, disabled ones greyed out. The choice fires the same `ray-select`, so the same code handles both.
+With `native` and [the native bridge](https://elements.raylang.dev/raylang.html#using-the-bridge), the menu opens as the system's menu: at the pointer on a desktop; on a phone (raylang 1.27.120 or later) at the point pressed (`context`) or under the trigger. Its items and dividers, disabled ones greyed out. The choice fires the same `ray-select`, so the same code handles both.
 
 ```html
 <ray-menu native context>
@@ -4483,6 +4510,10 @@ focus:
 
 - `--ray-focus-ring-width`: 2px
 - `--ray-focus-ring-offset`: 2px
+
+touch:
+
+- `--ray-touch-target`: 44px
 
 duration:
 
