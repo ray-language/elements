@@ -1236,6 +1236,8 @@ export declare class RayNumberInput extends FieldControl {
   format: "number" | "duration";
   /** No + and − buttons (the keys still step). */
   hideControls: boolean | undefined;
+  /** Where the + and − buttons go. stack: two small arrows at the end, for a mouse. sides: − before the value and + after it, each a square of the field's height (44px wide at least on a touch screen), with the value centered: for a finger, a quantity on a phone. A tap on them steps without focusing the field, so the phone's keyboard does not open; held, they repeat. */
+  controls: "stack" | "sides";
   /** Shown while empty. */
   placeholder: string | undefined;
   /** Not editable, still submitted. */
@@ -1298,6 +1300,39 @@ export interface RayPathInputEventMap extends HTMLElementEventMap {
   "ray-complete": CustomEvent<{ item: CompletionItem; from: number; to: number }>;
   /** The highlight range under the pointer changed: the range and the box of the line of it the pointer is on, or null on leaving a range. Anchor a ray-popover to rect (its anchor property) to show more than the title. */
   "ray-highlight-hover": CustomEvent<{ range: HighlightRange | null; rect: DOMRect | null }>;
+}
+
+// --- QR scanner (qr-scanner)
+/** The decoder alone: the QR code in an ImageData (a canvas's getImageData), or null. Turned, tilted, mirrored, in shade or grainy; numeric, alphanumeric, byte (UTF-8, or the ECI's character set) and kanji segments; the error correction repairs what it can. */
+export declare function decodeQr(image: { data: Uint8ClampedArray | number[]; width: number; height: number }): { text: string; bytes: Uint8Array; version: number; ecc: "L" | "M" | "Q" | "H"; corners: { x: number; y: number }[] } | null;
+/** <ray-qr-scanner> Uses the page's camera (getUserMedia): https or localhost in a browser; in a raylang app on iOS the webview's, with NSCameraUsageDescription in [app.plist] (the system asks once; raylang 1.27.125+ plays the picture inside the page). Android's raylang shell does not grant the camera yet: ray-error with reason "unavailable". The camera turns off when inactive, when the page is hidden and after a read (unless continuous). Show what the code holds as text too, and offer typing it: not everyone can scan. */
+export declare class RayQrScanner extends RayElement {
+  /** The camera on and reading. The first time, the system asks for permission. Without continuous, it turns itself off after a read. */
+  active: boolean | undefined;
+  /** The camera: environment (the back one, for codes) or user (the front one, shown mirrored). */
+  facing: "environment" | "user";
+  /** Keeps reading after a code (a ticket queue): the same text again only after 2.5 s away from it. */
+  continuous: boolean | undefined;
+  /** The flashlight, where the camera has one (its button shows then). */
+  torch: boolean | undefined;
+  /** Its accessible name (default "QR code scanner", translated): say what to scan. */
+  label: string | undefined;
+  /** The video showing the camera. */
+  readonly video: HTMLVideoElement;
+  /** Whether the camera is on. */
+  readonly scanning: boolean;
+  /** Reads the code in the camera's current frame, or in an image, a canvas, a video or ImageData (a photo the person picked): its text, or null. */
+  readFrame(source?: CanvasImageSource | ImageData): Promise<{ text: string; bytes: Uint8Array; version: number; ecc: string; corners: { x: number; y: number }[] } | null>;
+  addEventListener<K extends keyof RayQrScannerEventMap>(type: K, listener: (this: RayQrScanner, ev: RayQrScannerEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof RayQrScannerEventMap>(type: K, listener: (this: RayQrScanner, ev: RayQrScannerEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+export interface RayQrScannerEventMap extends HTMLElementEventMap {
+  /** A code was read: its text (and the bytes of its byte segments). preventDefault() keeps the camera on for another read. */
+  "ray-scan": CustomEvent<{ text: string; bytes: Uint8Array; version: number; ecc: string; corners: { x: number; y: number }[] }>;
+  /** The camera could not start: denied (the person or the system said no) or unavailable (no camera, an insecure page, a shell that does not grant it). The scanner says so in its box; offer typing the code. */
+  "ray-error": CustomEvent<{ error: Error; reason: "denied" | "unavailable" }>;
 }
 
 // --- Radio group (radio)
@@ -2056,7 +2091,7 @@ export interface RayDialogEventMap extends HTMLElementEventMap {
 }
 
 // --- Drawer (drawer)
-/** <ray-drawer> Any slotted element with data-dialog-close closes it. JS: show(), close(returnValue). On a phone (viewport-fit=cover) it keeps clear of the safe areas: the panel pads the screen edges it touches (its background runs under the bars, its content does not), a bottom drawer stops under the status bar, and a floating one keeps its gap from them. */
+/** <ray-drawer> Any slotted element with data-dialog-close closes it. JS: show(), close(returnValue). On a phone (viewport-fit=cover) it keeps clear of the safe areas: the panel pads the screen edges it touches (its background runs under the bars, its content does not), a bottom drawer stops under the status bar, and a floating one keeps its gap from them. The on-screen keyboard (--ray-keyboard-inset, set on <html> while it covers the page: iOS) raises its bottom edge: a bottom sheet with fields rises with it, shorter, and a side drawer ends above it. */
 export declare class RayDrawer extends RayElement {
   /** Shown. */
   open: boolean | undefined;
@@ -3199,6 +3234,7 @@ declare global {
     "ray-number-input": RayNumberInput;
     "ray-password-input": RayPasswordInput;
     "ray-path-input": RayPathInput;
+    "ray-qr-scanner": RayQrScanner;
     "ray-radio-group": RayRadioGroup;
     "ray-radio": RayRadio;
     "ray-radio-card": RayRadioCard;

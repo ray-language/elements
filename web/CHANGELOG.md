@@ -7,6 +7,39 @@ change the API.
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-06
+
+### Added
+
+- `--ray-keyboard-inset` on `<html>`: how much of the bottom of the page the
+  on-screen keyboard covers (iOS lays it over the page), measured with
+  `visualViewport`; unset when nothing does. For bars of your own fixed to
+  the bottom; the Mobile guide shows how.
+- `ray-number-input controls="sides"`: − before the value and + after it,
+  each a square of the field's height (44px wide at least on a touch
+  screen), with the value centered: a quantity a finger can change. The
+  default, `controls="stack"`, keeps the two small arrows.
+- `ray-qr-scanner`: reads a QR code with the camera, the counterpart of
+  `ray-qr`. The camera's picture with a guide, the code's text in
+  `ray-scan`, the camera off after a read (or `continuous`), a flashlight
+  button where the camera has one, `ray-error` when the camera is denied or
+  missing. Its own decoder, no dependencies, where the system has no
+  `BarcodeDetector` (Safari, iOS); `decodeQr(imageData)` reads any picture
+  and `readFrame()` a photo. In a raylang app on iOS it needs
+  `NSCameraUsageDescription` in `[app.plist]`.
+
+### Changed
+
+- `ray-number-input`: a tap on + or − with a finger no longer focuses the
+  field, so the phone's keyboard does not open; a mouse still focuses it.
+
+### Fixed
+
+- `ray-drawer` stayed behind the iOS keyboard: a bottom sheet with fields
+  (`position="bottom"`) showed only its header once a field took focus. Its
+  bottom edge now rises with the keyboard (the sheet gets shorter and its
+  body scrolls), and a side drawer ends above it.
+
 ## [0.42.0] - 2026-12-06
 
 ### Added

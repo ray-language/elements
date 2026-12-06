@@ -2653,6 +2653,18 @@
           "valueSet": "v"
         },
         {
+          "name": "controls",
+          "description": "Where the + and − buttons go. stack: two small arrows at the end, for a mouse. sides: − before the value and + after it, each a square of the field's height (44px wide at least on a touch screen), with the value centered: for a finger, a quantity on a phone. A tap on them steps without focusing the field, so the phone's keyboard does not open; held, they repeat.",
+          "values": [
+            {
+              "name": "stack"
+            },
+            {
+              "name": "sides"
+            }
+          ]
+        },
+        {
           "name": "placeholder",
           "description": "Shown while empty."
         },
@@ -3200,6 +3212,43 @@
         {
           "name": "list",
           "description": "Id of a <datalist> with suggestions."
+        }
+      ]
+    },
+    {
+      "name": "ray-qr-scanner",
+      "description": "Uses the page's camera (getUserMedia): https or localhost in a browser; in a raylang app on iOS the webview's, with NSCameraUsageDescription in [app.plist] (the system asks once; raylang 1.27.125+ plays the picture inside the page). Android's raylang shell does not grant the camera yet: ray-error with reason \"unavailable\". The camera turns off when inactive, when the page is hidden and after a read (unless continuous). Show what the code holds as text too, and offer typing it: not everyone can scan.",
+      "attributes": [
+        {
+          "name": "active",
+          "description": "The camera on and reading. The first time, the system asks for permission. Without continuous, it turns itself off after a read.",
+          "valueSet": "v"
+        },
+        {
+          "name": "facing",
+          "description": "The camera: environment (the back one, for codes) or user (the front one, shown mirrored).",
+          "values": [
+            {
+              "name": "environment"
+            },
+            {
+              "name": "user"
+            }
+          ]
+        },
+        {
+          "name": "continuous",
+          "description": "Keeps reading after a code (a ticket queue): the same text again only after 2.5 s away from it.",
+          "valueSet": "v"
+        },
+        {
+          "name": "torch",
+          "description": "The flashlight, where the camera has one (its button shows then).",
+          "valueSet": "v"
+        },
+        {
+          "name": "label",
+          "description": "Its accessible name (default \"QR code scanner\", translated): say what to scan."
         }
       ]
     },
@@ -5366,7 +5415,7 @@
     },
     {
       "name": "ray-drawer",
-      "description": "Any slotted element with data-dialog-close closes it. JS: show(), close(returnValue). On a phone (viewport-fit=cover) it keeps clear of the safe areas: the panel pads the screen edges it touches (its background runs under the bars, its content does not), a bottom drawer stops under the status bar, and a floating one keeps its gap from them.",
+      "description": "Any slotted element with data-dialog-close closes it. JS: show(), close(returnValue). On a phone (viewport-fit=cover) it keeps clear of the safe areas: the panel pads the screen edges it touches (its background runs under the bars, its content does not), a bottom drawer stops under the status bar, and a floating one keeps its gap from them. The on-screen keyboard (--ray-keyboard-inset, set on <html> while it covers the page: iOS) raises its bottom edge: a bottom sheet with fields rises with it, shorter, and a side drawer ends above it.",
       "attributes": [
         {
           "name": "open",
