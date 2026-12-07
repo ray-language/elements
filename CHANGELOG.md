@@ -7,6 +7,14 @@ change the API.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-07
+
+### Added
+
+- `ray-avatar-picker remove-icon-only`: Remove shows only its trash icon,
+  in a square button; `remove-label` stays its accessible name and tooltip.
+  Clearing `remove-label` to hide the text left the button with no name.
+
 ## [0.44.0] - 2026-12-06
 
 ### Added
