@@ -1,6 +1,6 @@
 # ray-elements
 
-> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.48.0.
+> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.49.0.
 
 ray-elements is a design system of standard web components (custom elements
 with Shadow DOM, no dependencies): `<ray-button>`, `<ray-input>`,
@@ -2605,7 +2605,7 @@ Properties:
 
 ### Command palette
 
-Search and run actions from the keyboard (Mantine's Spotlight): fuzzy search, groups, shortcuts, ⌘K / Ctrl+K; combobox + listbox pattern in a modal dialog.
+Search and run actions from the keyboard (Mantine's Spotlight): fuzzy search, groups, shortcuts, ⌘K / Ctrl+K; combobox + listbox pattern in a modal dialog. As a picker (themes, files, symbols): filter of its own or none, the row in use (checked), ray-active to preview the active row, ray-close with the reason.
 
 Import: `import "@raylang/elements/command-palette";` · Category: Overlays
 
@@ -2620,7 +2620,8 @@ Properties:
 - `query`: string. The search text.
 - `placeholder`: string, default `Search commands…` (text `command-palette.placeholder`). Placeholder of the search field.
 - `hotkey`: string, default `mod+k`. Toggle shortcut (mod = ⌘ on macOS, Ctrl elsewhere); empty to disable.
-- `limit`: number, default `50`. Maximum results.
+- `filter` (property only): `((action: CommandAction, query: string) => number) | false | undefined`. How the actions match the query: a function like score() (0 hides it, higher comes first), or false to list them as given (filter in ray-query). Default: score.
+- `limit`: number, default `50`. Maximum results; 0: no limit. When it cuts, the end of the list says so ("50 of 312").
 - `emptyLabel` (attribute `empty-label`): string, default `Nothing found` (text `command-palette.empty`). Text without results.
 - `label`: string, default `Command palette` (text `command-palette.label`). Accessible name.
 - `hideHint` (attribute `hide-hint`): boolean, reflects. No keyboard hint at the bottom.
@@ -2635,12 +2636,19 @@ Events:
 - `ray-select` (detail `{ action: CommandAction }`): An action was run.
 - `ray-query` (detail `{ query: string }`): The user typed: assign actions for the new query (now or later).
 - `ray-open`: After it opened.
-- `ray-close`: After it closed.
+- `ray-close` (detail `{ reason: "select" | "cancel" | "code" }`): After it closed; detail: { reason }: select (an action ran), cancel (Escape, a click outside, the hotkey) or code (open = false, hide()).
+- `ray-active` (detail `{ action: CommandAction | null; index: number }`): The active row changed (arrows, the pointer, opening, new results): show a preview; detail: { action, index }, action null when nothing is listed.
+
+Slots:
+
+- `header`: Under the search field: a note, mode chips.
+- `footer`: At the bottom, under the keyboard hint (hide-hint to leave only it): buttons.
 
 Parts (`::part()`):
 
 - `dialog`: The dialog.
 - `input`: The search field.
+- `trailing`: The trailing text of a result.
 - `option`: Each result.
 
 Methods and properties:
@@ -2658,7 +2666,7 @@ Exports (from `@raylang/elements/command-palette` and `@raylang/elements`):
 
 Types:
 
-- `{ id?: string; label: string; description?: string; group?: string; keywords?: string | string[]; shortcut?: string; icon?: string | Node; prefix?: string | Node; disabled?: boolean; always?: boolean; native?: boolean; tag?: string; onSelect?: (action: CommandAction) => void }`: An action of ray-command-palette. icon is a 1.25rem square (a registered icon name, text or a Node); prefix is content of any width before the label (text or a Node, e.g. a ray-badge with an HTTP method), not searched. always: listed whatever the query, before the matches (a result computed from the query).
+- `{ id?: string; label: string; description?: string; group?: string; keywords?: string | string[]; shortcut?: string; icon?: string | Node; prefix?: string | Node; disabled?: boolean; always?: boolean; checked?: boolean; trailing?: string | Node; native?: boolean; tag?: string; onSelect?: (action: CommandAction) => void }`: An action of ray-command-palette. icon is a 1.25rem square (a registered icon name, text or a Node); prefix is content of any width before the label (text or a Node, e.g. a ray-badge with an HTTP method), not searched. always: listed whatever the query, before the matches (a result computed from the query). checked: the action in use, marked, and the palette opens on it (true or false gives the rows a column for the mark). trailing: text or a Node on the right that is not a shortcut (a path, a kind).
 
 Texts (`setStrings`; English):
 
@@ -2669,6 +2677,7 @@ Texts (`setStrings`; English):
 - `command-palette.run`: run
 - `command-palette.close`: close
 - `command-palette.shortcut`: Shortcut {shortcut}
+- `command-palette.more`: {shown} of {total}
 
 #### In a raylang app
 
@@ -3341,6 +3350,59 @@ Texts (`setStrings`; English):
 - `code.show-all`: Show all {count} lines
 - `code.show-less`: Show less
 
+### Data grid
+
+A data sheet (SQL results, a CSV, SQLite tables) as the WAI-ARIA grid, from columns and rows: a cell cursor (arrows, Home/End, ⌘/Ctrl+Home/End, Page Up/Down), ray-cell-activate and ray-cell-menu with the row and the column, ⌘/Ctrl+C copies the cell; a page of a total (row-offset, total: aria-rowcount, aria-rowindex), row numbers and frozen columns on the left, NULL apart from the empty string. Only the rows in view are rendered when it has a height. For a plain table of records, ray-table.
+
+Import: `import "@raylang/elements/data-grid";` · Category: Data display
+
+#### `<ray-data-grid>` (RayDataGrid, extends RayElement)
+
+Properties:
+
+- `columns` (property only): `DataGridColumn[]`. The columns.
+- `rows` (property only): `any[]`. The rows shown (objects): a whole result, or a page of one (row-offset, total).
+- `rowOffset` (attribute `row-offset`): number, default `0`. The index of the first row in the whole result: aria-rowindex and the row numbers start after it.
+- `total`: number. How many rows the whole result has (aria-rowcount), when rows is a page of it.
+- `rowNumbers` (attribute `row-numbers`): boolean, reflects. A column of row numbers on the left (row-offset + 1…), frozen.
+- `cursor` (property only): `{ row: number; column: string } | null`. The cursor cell: an index in the rows as shown and a column key; it follows the user.
+- `sort` (property only): `{ key: string; direction: "asc" | "desc" } | null`. The sort; set it, or let a click on a sortable header change it.
+- `manualSort` (attribute `manual-sort`): boolean. Do not sort here (a page of a larger result: sort in the query): listen to ray-sort and pass sorted rows.
+- `nullLabel` (attribute `null-label`): string, default `NULL` (text `data-grid.null`). What a null or undefined value shows, dimmed (an empty string stays empty).
+- `label`: string. Accessible name.
+- `emptyLabel` (attribute `empty-label`): string. Text without rows.
+
+Events:
+
+- `ray-cursor` (detail `DataGridCell`): The cursor moved to another cell; detail: the cell.
+- `ray-cell-activate` (detail `DataGridCell`): Enter, F2 or a double click on a cell (open an editor, show the value); detail: the cell.
+- `ray-cell-menu` (detail `DataGridCell & { x: number; y: number }`): A right click, Shift+F10 or the menu key on a cell; detail: the cell and { x, y }, the point for menu.openAt({ x, y }).
+- `ray-copy` (detail `DataGridCell & { text: string }`): ⌘/Ctrl+C copied the cursor cell; detail: the cell and { text } (null copies as empty).
+- `ray-sort` (detail `{ key: string; direction: "asc" | "desc" | null }`): A header changed the sort; detail: { key, direction } (direction null: unsorted).
+
+Parts (`::part()`):
+
+- `grid`: The scroller (role grid): give the ray-data-grid a height, so only the rows in view are rendered.
+- `head`: The header row.
+- `th`: Every header cell (also named by its column's part).
+- `row`: Every row; its height is --ray-data-grid-row-height (1.75rem).
+- `td`: Every cell (also named by its column's part).
+- `number`: A row number.
+
+Methods and properties:
+
+- `readonly displayRows: any[]`: The rows in display order (sorted unless manual-sort).
+
+Types:
+
+- `{ key: string; label?: string; width?: number | string; align?: "left" | "center" | "right"; frozen?: boolean; sortable?: boolean; part?: string; format?: (value: unknown, row: any) => string; render?: (row: any, rowIndex: number) => string | number | Node | null | undefined; sort?: (a: any, b: any) => number }`: A column of ray-data-grid. width: px or any CSS length (default 10rem). frozen: stays on the left while scrolling sideways (a leading run of frozen columns). format: the text of a value that is not null (render: the whole cell, any value).
+- `{ row: any; index: number; rowIndex: number; column: string; value: unknown }`: A cell in the events of ray-data-grid: the row object, its index in rows, its index in the whole result (row-offset + index), the column's key and the value.
+
+Texts (`setStrings`; English):
+
+- `data-grid.null`: NULL
+- `data-grid.row-number`: Row
+
 ### Icon
 
 An icon of the registry: the whole set (the components' too) changes with setIcons().
@@ -3665,6 +3727,66 @@ Parts (`::part()`):
 - `body`: Title, details and time.
 - `title`: The title.
 - `time`: The time.
+
+### Tree
+
+Hierarchical data (files, symbols, results by file) as the WAI-ARIA tree view, from data: rows in one shadow root, only those in view rendered when the tree has a height; children asked for on opening (ray-load); what is open, selected and the cursor kept by key across new items. One tab stop; arrows, Home/End, Page Up/Down, typeahead, *, Enter, Space, Shift+F10 for the row's menu. renamable: F2 edits a label in its row (ray-rename); reorderable: rows drag onto, before or after others (ray-move); the app applies both.
+
+Import: `import "@raylang/elements/tree";` · Category: Data display
+
+#### `<ray-tree>` (RayTree, extends RayElement)
+
+Properties:
+
+- `items` (property only): `TreeNode[]`. The top-level nodes. Assign a new array when the data changes (what is open, selected and the cursor are kept by key), or change nodes in place and call refresh().
+- `expanded` (property only): `Array<string | number>`. The keys of the open nodes; it follows the user.
+- `selected` (property only): `string | number | Array<string | number> | null`. The selected key (selection=single) or keys (multiple); it follows the user.
+- `active` (property only): `string | number | undefined`. The key of the cursor row (the tree's aria-activedescendant); it follows the user.
+- `selection`: `single` | `multiple` | `none`, default `single`, reflects. single: the cursor selects as it moves; multiple: Space and ⌘/Ctrl+click toggle, Shift extends; none: no selection, only the cursor and ray-activate.
+- `label`: string. Accessible name.
+- `render` (property only): `((node: TreeNode, row: { key: string | number; level: number; open: boolean }) => string | Node | null | undefined) | null`. The content of a row instead of label and description: text or a Node (return null for the default). Called for the rows in view, again when they come back into view.
+- `actions` (property only): `((node: TreeNode) => TreeAction[]) | null`. The buttons of a row (new file, delete…), shown on hover and on the cursor row.
+- `renamable`: boolean, reflects. F2 edits the cursor row's label in place (the name without its extension selected): Enter or leaving the field fires ray-rename, Escape gives up. rename(key) does it from code either way.
+- `reorderable`: boolean, reflects. Rows drag (the selection when the row is in it): onto a parent, before or after a row, never under themselves; a closed parent held over opens. Drops fire ray-move.
+
+Events:
+
+- `ray-rename` (detail `{ key: string | number; node: TreeNode; value: string }`): A label was edited; detail: { key, node, value } (not when unchanged or empty). Apply it to the data and set items.
+- `ray-move` (detail `{ keys: Array<string | number>; target: string | number; position: "inside" | "before" | "after" }`): Rows were dropped; detail: { keys, target, position }: inside the target, or before or after it. Apply it to the data and set items.
+- `ray-select` (detail `{ key: string | number; node: TreeNode; keys: Array<string | number> }`): The user changed the selection; detail: { key, node, keys }.
+- `ray-activate` (detail `{ key: string | number; node: TreeNode }`): Enter or a double click on a row; detail: { key, node }. Cancelable: the default opens or closes a parent.
+- `ray-toggle` (detail `{ key: string | number; node: TreeNode; open: boolean }`): The user opened or closed a node; detail: { key, node, open }.
+- `ray-load` (detail `{ key: string | number; node: TreeNode }`): A node with children: null was opened: answer with setChildren(key, children), now or later (the row shows it is busy until then).
+- `ray-row-menu` (detail `{ key: string | number; node: TreeNode; x: number; y: number }`): A right click, Shift+F10 or the menu key on a row; detail: { key, node, x, y }, the point for menu.openAt({ x, y }).
+- `ray-row-action` (detail `{ key: string | number; node: TreeNode; action: string }`): A row's button was pressed; detail: { key, node, action } (the action's id).
+
+Parts (`::part()`):
+
+- `rename`: The field of a label being edited.
+- `tree`: The scroller (role tree): give the ray-tree a height for a long tree, so only the rows in view are rendered.
+- `row`: Every row (treeitem); its height is --ray-tree-row-height (1.75rem), the indent per level --ray-tree-indent (1rem), a selected row --ray-tree-selected-background.
+- `twisty`: The open/closed arrow.
+- `icon`: The node's icon.
+- `label`: The label.
+- `description`: The description.
+- `action`: A row's button.
+
+Methods and properties:
+
+- `rename(key: string | number): void`: Edits a node's label in its row (it reveals it first).
+- `expand(key: string | number): void`: Opens a node (ray-load when its children are null).
+- `collapse(key: string | number): void`: Closes a node.
+- `toggle(key: string | number): void`: Opens or closes a node.
+- `reveal(key: string | number): void`: Opens the parents of a node, puts the cursor on it and scrolls it into view.
+- `setChildren(key: string | number, children: TreeNode[] | null): void`: The children of a node: the answer to ray-load, or new ones; null forgets them, so the next opening asks again.
+- `refresh(): void`: Renders the rows again, after changing nodes in place.
+- `node(key: string | number): TreeNode | undefined`: The node of a key, if the tree has seen it.
+- `readonly visibleKeys: Array<string | number>`: The keys of the visible rows (under open parents), in order.
+
+Types:
+
+- `{ key: string | number; label?: string; description?: string; icon?: string | Node; children?: TreeNode[] | null; hasChildren?: boolean; disabled?: boolean; [field: string]: unknown }`: A node of ray-tree. children: an array, or null to ask for them with ray-load on opening (hasChildren: true does the same when children is left out). icon: a registered icon name, text or a Node. Other fields are the app's.
+- `{ id: string; label: string; icon?: string }`: A button of a row, shown on hover and on the cursor row (ray-row-action).
 
 ### Alert
 

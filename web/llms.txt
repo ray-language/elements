@@ -1,6 +1,6 @@
 # ray-elements
 
-> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.48.0.
+> Web components (custom elements, Shadow DOM, no dependencies) for any web app: plain HTML, React, Vue or a raylang app. npm: `@raylang/elements`, `@raylang/react`, `@raylang/vue`; raylang: the `elements` package. This file describes version 0.49.0.
 
 ray-elements is a design system of standard web components (custom elements
 with Shadow DOM, no dependencies): `<ray-button>`, `<ray-input>`,
@@ -409,6 +409,7 @@ before upgrading.
 - [Blockquote](https://elements.raylang.dev/components/blockquote.md): `<ray-blockquote>` (Data display). A quotation set apart from the text (Mantine's Blockquote): a tinted box, a quote mark on its corner and the attribution below.
 - [Carousel](https://elements.raylang.dev/components/carousel.md): `<ray-carousel>` (Data display). Slides in a scroll-snap viewport: native swipe and scrolling, previous/next controls, indicators, keyboard, loop and autoplay with a pause button.
 - [Code](https://elements.raylang.dev/components/code.md): `<ray-code>` (Data display). A block of source code: header with file name and language, copy button, line numbers, highlighted lines, diff lines, wrapping and a "show more" height.
+- [Data grid](https://elements.raylang.dev/components/data-grid.md): `<ray-data-grid>` (Data display). A data sheet (SQL results, a CSV, SQLite tables) as the WAI-ARIA grid, from columns and rows: a cell cursor (arrows, Home/End, ⌘/Ctrl+Home/End, Page Up/Down), ray-cell-activate and ray-cell-menu with the row and the column, ⌘/Ctrl+C copies the cell; a page of a total (row-offset, total: aria-rowcount, aria-rowindex), row numbers and frozen columns on the left, NULL apart from the empty string.
 - [Icon](https://elements.raylang.dev/components/icon.md): `<ray-icon>` (Data display). An icon of the registry: the whole set (the components' too) changes with setIcons().
 - [Indicator](https://elements.raylang.dev/components/indicator.md): `<ray-indicator>` (Data display). A dot or a small label on the edge of any element (Mantine's Indicator): "New" on an avatar, an unread count on a bell, an online dot.
 - [Kbd](https://elements.raylang.dev/components/kbd.md): `<ray-kbd>` (Data display). A keyboard key: a raised keycap, or a flat chip (filled or outline) for hints in menus and buttons.
@@ -417,6 +418,7 @@ before upgrading.
 - [Stat](https://elements.raylang.dev/components/stat.md): `<ray-stat>` (Data display). A metric tile: label, value, change against a previous period, note.
 - [Table](https://elements.raylang.dev/components/table.md): `<ray-table>` (Data display). A data table from columns and data: sorting (aria-sort), row selection, clickable rows, sticky header, striped, empty state.
 - [Timeline](https://elements.raylang.dev/components/timeline.md): `<ray-timeline>`, `<ray-timeline-item>` (Data display). Events in order along a line (Mantine's Timeline): activity, history, a deploy's stages.
+- [Tree](https://elements.raylang.dev/components/tree.md): `<ray-tree>` (Data display). Hierarchical data (files, symbols, results by file) as the WAI-ARIA tree view, from data: rows in one shadow root, only those in view rendered when the tree has a height; children asked for on opening (ray-load); what is open, selected and the cursor kept by key across new items.
 - [Alert](https://elements.raylang.dev/components/alert.md): `<ray-alert>` (Feedback). An inline message: title, text, an icon of the registry, the color variants and an optional close button.
 - [Empty state](https://elements.raylang.dev/components/empty-state.md): `<ray-empty-state>` (Feedback). What a list, table or pane shows when it is empty: icon, title, text and the action that fills it.
 - [Notification](https://elements.raylang.dev/components/notification.md): `<ray-notification>`, `<ray-toaster>` (Feedback). Toasts: notify(), updateNotification(), hideNotification(), clearNotifications(); shown in a ray-toaster (a polite live region in the top layer).

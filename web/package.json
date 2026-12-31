@@ -1,6 +1,6 @@
 {
   "name": "@raylang/elements",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "description": "Web components for any app, with raylang extras (shadcn/ui + Mantine inspired)",
   "license": "Apache-2.0",
   "keywords": ["web-components", "custom-elements", "design-system", "ui", "raylang"],
@@ -244,6 +244,10 @@
       "types": "./ray-elements.d.ts",
       "default": "./components/code/code.js"
     },
+    "./data-grid": {
+      "types": "./ray-elements.d.ts",
+      "default": "./components/data-grid/data-grid.js"
+    },
     "./icon": {
       "types": "./ray-elements.d.ts",
       "default": "./components/icon/icon.js"
@@ -275,6 +279,10 @@
     "./timeline": {
       "types": "./ray-elements.d.ts",
       "default": "./components/timeline/timeline.js"
+    },
+    "./tree": {
+      "types": "./ray-elements.d.ts",
+      "default": "./components/tree/tree.js"
     },
     "./alert": {
       "types": "./ray-elements.d.ts",
