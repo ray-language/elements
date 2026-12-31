@@ -7,6 +7,45 @@ change the API.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-31
+
+### Added
+
+- `ray-menu`: `openAt(point | element | rect, { focus })` opens it from
+  code with no trigger (beside a row, at the pointer), with the focus on
+  the panel, the first or last item, or the checked one; on close the
+  focus goes back to where it was, not to `body`. `keep-open` on a
+  `ray-menu-item` keeps the menu open for that item only.
+- `ray-tooltip`: `for-titles`, once per page with no child, makes it the
+  tooltip of every element with a `title` or `data-tooltip` attribute (in
+  open shadow roots too), on hover and keyboard focus, so a finished
+  interface gets it without wrapping each element. Over an element its
+  title is set aside, so the native tooltip does not show too; from one to
+  the next while it shows, the next shows at once.
+- `ray-statusbar`: when the items do not fit, the ones with a `short`
+  text show it, then the items go, the lowest `priority` first, to a `…`
+  menu at the end of the left side, where choosing an action item clicks
+  it. `ray-overflow` reports the items set aside; `overflow="hide"` sets
+  them aside with no menu, `overflow="none"` keeps the old shrinking.
+  Before, they shrank and the left side ran over the right one.
+- The icon role `ui.more` (`more-horizontal`).
+- `--ray-app-bar-height` sets the height of a `ray-app-bar`'s row.
+
+### Changed
+
+- `ray-menu`: the pointer moves the focus over the items, and the lit row
+  is the focused one, so the pointer and the arrow keys no longer light
+  two rows at once.
+
+### Fixed
+
+- `ray-app-shell layout="alt"` under a transparent title bar: a
+  `ray-sidebar` in the navbar reaches the top of the window and keeps the
+  title bar's strip in its own panel, in its color and dragging the
+  window (it was a strip of the page's color that did not drag). A
+  `ray-app-bar` in the header takes the title bar's height, so its title
+  lines up with the window buttons.
+
 ## [0.47.0] - 2026-12-30
 
 ### Added

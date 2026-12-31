@@ -2148,7 +2148,7 @@ export interface RayDrawerEventMap extends HTMLElementEventMap {
 }
 
 // --- Menu (menu)
-/** <ray-menu> A dropdown menu (menu button pattern: arrows, Home/End, typeahead, Enter, Escape) or, with context, a context menu at the pointer. Opened from the keyboard it marks the first item (ArrowUp: the last); opened by a tap or a click it marks none, as a system menu, and the arrows or typeahead then reach the items. In a raylang app, native opens it as the system's menu (desktop and phone). */
+/** <ray-menu> A dropdown menu (menu button pattern: arrows, Home/End, typeahead, Enter, Escape) or, with context, a context menu at the pointer. Opened from the keyboard it marks the first item (ArrowUp: the last); opened by a tap or a click it marks none, as a system menu, and the arrows or typeahead then reach the items. The pointer moves the focus over the items, so one row is lit. From code, openAt() opens it at a point or beside an element, with no trigger, and the focus comes back to where it was. In a raylang app, native opens it as the system's menu (desktop and phone). */
 export declare class RayMenu extends Floating {
   /** Shown. */
   open: boolean | undefined;
@@ -2156,7 +2156,7 @@ export declare class RayMenu extends Floating {
   placement: "bottom-start" | "bottom" | "bottom-end" | "top-start" | "top" | "top-end" | "right-start" | "left-start";
   /** Opens on right click (contextmenu) over the trigger area, at the pointer. */
   context: boolean | undefined;
-  /** Choosing an item does not close the menu. */
+  /** Choosing an item does not close the menu (a single item: keep-open on the ray-menu-item). */
   keepOpen: boolean | undefined;
   /** With a native host (ray-elements/core/raylang.js in a std/ui window), opens as the system's menu: at the pointer on a desktop; on a phone (raylang 1.27.120+) at the point pressed (context) or under the trigger. Items and dividers (not labels, icons nor nested menus), checkable items with their mark; the same ray-select. Without a host, or when the call fails, the page's menu opens. */
   native: boolean | undefined;
@@ -2164,6 +2164,8 @@ export declare class RayMenu extends Floating {
   anchor: Element | DOMRect | (() => DOMRect) | null;
   /** Opens the items as the system's menu (needs a native host): at the pointer on a desktop, at the point pressed or under the trigger on a phone; resolves to the chosen item, or null. */
   popupNative(): Promise<RayMenuItem | null>;
+  /** Opens it from code at a point (the pointer: { x, y } in client coordinates), beside an element or a rect, for this opening only; no trigger needed. focus: panel (none lit; the default from a pointer), first (the default from the keyboard), last, or checked (the first checked item, else the first). Already open, it moves there. On close the focus goes back to the trigger, or to what had it before it opened. */
+  openAt(where: { x: number; y: number } | Element | DOMRect, options?: { focus?: "panel" | "first" | "last" | "checked" }): void;
   /** Opens it. */
   show(): void;
   /** Closes it. */
@@ -2189,7 +2191,7 @@ export interface RayMenuEventMap extends HTMLElementEventMap {
   /** After it closed. */
   "ray-close": CustomEvent<unknown>;
 }
-/** <ray-menu-item> A dropdown menu (menu button pattern: arrows, Home/End, typeahead, Enter, Escape) or, with context, a context menu at the pointer. Opened from the keyboard it marks the first item (ArrowUp: the last); opened by a tap or a click it marks none, as a system menu, and the arrows or typeahead then reach the items. In a raylang app, native opens it as the system's menu (desktop and phone). */
+/** <ray-menu-item> A dropdown menu (menu button pattern: arrows, Home/End, typeahead, Enter, Escape) or, with context, a context menu at the pointer. Opened from the keyboard it marks the first item (ArrowUp: the last); opened by a tap or a click it marks none, as a system menu, and the arrows or typeahead then reach the items. The pointer moves the focus over the items, so one row is lit. From code, openAt() opens it at a point or beside an element, with no trigger, and the focus comes back to where it was. In a raylang app, native opens it as the system's menu (desktop and phone). */
 export declare class RayMenuItem extends RayElement {
   /** Reported in ray-select (default: the text). */
   value: string | undefined;
@@ -2203,6 +2205,8 @@ export declare class RayMenuItem extends RayElement {
   checked: boolean | undefined;
   /** The group of a radio item: one checked per name in the menu. */
   name: string | undefined;
+  /** Choosing this item does not close the menu (a checkbox among actions, say). */
+  keepOpen: boolean | undefined;
   /** Whether type is checkbox or radio. */
   readonly checkable: boolean;
 }
@@ -2253,7 +2257,7 @@ export interface RayPopoverEventMap extends HTMLElementEventMap {
 }
 
 // --- Tooltip (tooltip)
-/** <ray-tooltip> A short hint on hover and focus of its child; the label also becomes the child's accessible description. */
+/** <ray-tooltip> A short hint on hover and focus of its child; the label also becomes the child's accessible description. With for-titles, one per page with no child, it is the tooltip of every element with a title or data-tooltip attribute, with no wrapping. */
 export declare class RayTooltip extends Floating {
   /** Tooltip text. */
   label: string | undefined;
@@ -2267,6 +2271,8 @@ export declare class RayTooltip extends Floating {
   color: string | undefined;
   /** Never shows. */
   disabled: boolean | undefined;
+  /** One per page, with no child: the tooltip of every element with a title or data-tooltip attribute (data-tooltip wins; in open shadow roots too, not inside another ray-tooltip), on pointer hover and keyboard focus. Over an element its title is set aside, so the native tooltip does not show too, and put back on leaving; going from one to the next while it shows, the next shows at once. label and anchor follow the element. */
+  forTitles: boolean | undefined;
   /** Opens it. */
   show(): void;
   /** Closes it. */
@@ -2976,7 +2982,7 @@ export declare class RayAppBar extends RayElement {
   center: boolean | undefined;
   /** default: the page background; filled: the primary color; transparent: until it elevates. */
   variant: "default" | "filled" | "transparent";
-  /** Height: 48, 56 or 64 px. */
+  /** Height: 48, 56 or 64 px; --ray-app-bar-height sets another (in a ray-app-shell header under a transparent title bar it is the title bar's height). */
   size: "sm" | "md" | "lg";
   /** While the content scrolls: elevate (border and shadow), hide (also slides away going down, back going up), none. */
   scrollBehavior: "elevate" | "hide" | "none";
@@ -2989,7 +2995,7 @@ export declare class RayAppBar extends RayElement {
 }
 
 // --- App shell (app-shell)
-/** <ray-app-shell> The layout follows the shell's own width (a phone-sized frame shows the phone layout). Below breakpoint the navbar and the aside take no room (a ray-sidebar there still opens as its drawer) and the bottom slot shows. It fills the window's height (100dvh) unless sized. In a std/ui full_content window (ray-elements/core/raylang.js) the header becomes the title bar: room for the window buttons, and it drags the window; with layout="alt" or no header, the navbar and main start below it. */
+/** <ray-app-shell> The layout follows the shell's own width (a phone-sized frame shows the phone layout). Below breakpoint the navbar and the aside take no room (a ray-sidebar there still opens as its drawer) and the bottom slot shows. It fills the window's height (100dvh) unless sized. In a std/ui full_content window (ray-elements/core/raylang.js) the header becomes the title bar: room for the window buttons, and it drags the window; a ray-app-bar there takes the title bar's height. With layout="alt" a ray-sidebar in the navbar reaches the top of the window and keeps the title bar's strip in its own panel (its color; it drags the window); other navbar content starts below it, and without a header so does main. */
 export declare class RayAppShell extends RayElement {
   /** default: the header across the top; alt: the navbar full height, the header beside it. */
   layout: "default" | "alt";
@@ -3190,14 +3196,28 @@ export declare class RayStack extends RayElement {
 }
 
 // --- Status bar (statusbar)
-/** <ray-statusbar> The bar at the bottom of an app window: items on the left and on the right; items with action are buttons. */
+/** <ray-statusbar> The bar at the bottom of an app window: items on the left and on the right; items with action are buttons. When they do not fit, the items with a short text show it, then the lowest priority go to a … menu (ray-overflow reports them). */
 export declare class RayStatusbar extends RayElement {
   /** accent: the primary color (e.g. while debugging). */
   variant: "default" | "accent";
   /** The bar's height, in small steps: xs 22px (a dense editor), sm 24px, md 28px, lg 32px (a touch-friendly app; a larger text). The items' padding and icons follow. */
   size: "xs" | "sm" | "md" | "lg";
+  /** When the items do not fit: menu, the items with a short text show it, then the items go, the lowest priority first (on a tie, the nearest the middle, the sides in turn), to a … menu at the end of the left side, where choosing an action item clicks it; hide, the same with no menu (the app shows them its way, from ray-overflow); none, they shrink as before (no measuring). */
+  overflow: "menu" | "hide" | "none";
+  /** The items set aside now. */
+  readonly overflowItems: RayStatusbarItem[];
+  /** Fits the items to the width on the next frame. It already runs on a resize and when an item's text, short, priority, hidden or label changes. */
+  fit(): void;
+  addEventListener<K extends keyof RayStatusbarEventMap>(type: K, listener: (this: RayStatusbar, ev: RayStatusbarEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof RayStatusbarEventMap>(type: K, listener: (this: RayStatusbar, ev: RayStatusbarEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
-/** <ray-statusbar-item> The bar at the bottom of an app window: items on the left and on the right; items with action are buttons. */
+export interface RayStatusbarEventMap extends HTMLElementEventMap {
+  /** The items set aside changed (menu and hide); detail: { items }, in the order they went, empty when all fit again. */
+  "ray-overflow": CustomEvent<{ items: RayStatusbarItem[] }>;
+}
+/** <ray-statusbar-item> The bar at the bottom of an app window: items on the left and on the right; items with action are buttons. When they do not fit, the items with a short text show it, then the lowest priority go to a … menu (ray-overflow reports them). */
 export declare class RayStatusbarItem extends RayElement {
   /** A button (listen to click). */
   action: boolean | undefined;
@@ -3205,6 +3225,10 @@ export declare class RayStatusbarItem extends RayElement {
   color: string | undefined;
   /** Accessible name and tooltip (for icon-only or terse items). */
   label: string | undefined;
+  /** A shorter text shown instead of the content when the bar has no room ("1:1" for "Line 1, Column 1"), before any item goes to the menu. */
+  short: string | undefined;
+  /** The higher, the longer it stays in the bar when there is no room. */
+  priority: number;
 }
 
 // --- Theme toggle (theme-toggle)
